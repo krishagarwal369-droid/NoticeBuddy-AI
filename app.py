@@ -6915,7 +6915,7 @@ with st.sidebar:
     st.markdown("---")
     page = st.radio(
         "NAVIGATION",
-        ["🏠 Home", "📊 Dashboard", "✅ Action Center", "🎙️ Voice Assistant", "✨ Analyzer", "📘 How it works", "ℹ️ About"],
+        ["🏠 Home", "📊 Dashboard", "✅ Action Center", "🎙️ Voice Assistant", "💬 Notice Chat", "✨ Analyzer", "📘 How it works", "ℹ️ About"],
         key="main_navigation",
         on_change=_sync_sidebar_navigation
     )
@@ -6932,7 +6932,7 @@ with st.sidebar:
 # with the sidebar, so every existing route and feature remains available.
 st.radio(
     "Mobile navigation",
-    ["🏠 Home", "📊 Dashboard", "✅ Action Center", "🎙️ Voice Assistant", "✨ Analyzer", "📘 How it works", "ℹ️ About"],
+    ["🏠 Home", "📊 Dashboard", "✅ Action Center", "🎙️ Voice Assistant", "💬 Notice Chat", "✨ Analyzer", "📘 How it works", "ℹ️ About"],
     key="mobile_navigation",
     horizontal=True,
     label_visibility="collapsed",
@@ -9180,6 +9180,152 @@ elif page == "🎙️ Voice Assistant":
                 "Hindi" if entry.get("language") in ("Hindi", "Hinglish") else "English"
             )
             st.divider()
+
+
+# ---------- DEDICATED NOTICE CHAT WORKSPACE ----------
+elif page == "💬 Notice Chat":
+    st.markdown("""
+    <div class="page-heading">
+      <div class="eyebrow">NOTICEBUDDY / AI CONVERSATION</div>
+      <h1>Chat with your notice</h1>
+      <p>Upload a notice or paste its text, then ask follow-up questions in natural language.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <style>
+    div[data-testid="stChatInput"] textarea {
+        background: #101831 !important;
+        color: #F4F6FF !important;
+        border: 1px solid #5969A5 !important;
+        border-radius: 14px !important;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    with st.container(border=True):
+        st.markdown("### 📄 01 / Add your notice")
+        st.caption("Supported formats: PDF, PNG, JPG and JPEG. You can also paste the notice text.")
+        chat_source_text = st.text_area(
+            "Paste notice text (optional)",
+            placeholder="Paste the complete notice here...",
+            height=150,
+            key="notice_chat_source_text"
+        )
+        chat_uploaded_file = st.file_uploader(
+            "Or upload a notice",
+            type=["pdf", "png", "jpg", "jpeg"],
+            key="notice_chat_source_file"
+        )
+        chat_language = st.selectbox(
+            "Answer language",
+            ["English", "Hindi", "Hinglish"],
+            index=0,
+            key="notice_chat_language"
+        )
+        if st.button("✨ Load notice into AI Chat", type="primary", use_container_width=True, key="load_notice_chat"):
+            extracted_chat_text = chat_source_text.strip()
+            try:
+                if chat_uploaded_file:
+                    if chat_uploaded_file.name.lower().endswith(".pdf"):
+                        chat_pdf = fitz.open(
+                            stream=chat_uploaded_file.getvalue(),
+                            filetype="pdf"
+                        )
+                        pdf_chat_text = "\n".join(page.get_text() for page in chat_pdf)
+                        chat_pdf.close()
+                        extracted_chat_text = (extracted_chat_text + "\n" + pdf_chat_text).strip()
+                        if not pdf_chat_text.strip() and not chat_source_text.strip():
+                            st.warning("This PDF has no selectable text. Upload a page as an image or paste its text.")
+                    else:
+                        chat_image = Image.open(chat_uploaded_file).convert("RGB")
+                        chat_ocr_results = get_reader().readtext(np.array(chat_image))
+                        image_chat_text = "\n".join(item[1] for item in chat_ocr_results)
+                        extracted_chat_text = (extracted_chat_text + "\n" + image_chat_text).strip()
+            except Exception as chat_upload_error:
+                st.error("I couldn't read that file. Please try another PDF or image.")
+                st.caption(str(chat_upload_error)[:240])
+                extracted_chat_text = ""
+
+            if extracted_chat_text:
+                chat_title_line = next(
+                    (line.strip() for line in extracted_chat_text.splitlines() if line.strip()),
+                    "Uploaded notice"
+                )
+                st.session_state["chat_workspace_notice"] = {
+                    "id": uuid.uuid4().hex[:12],
+                    "title": chat_title_line[:88],
+                    "source_text": extracted_chat_text,
+                    "language": chat_language
+                }
+                st.session_state["chat_workspace_history"] = []
+                st.success("Notice loaded. You can start asking questions below.")
+            elif not chat_uploaded_file:
+                st.warning("Paste notice text or upload a readable notice first.")
+
+    active_chat_notice = st.session_state.get("chat_workspace_notice")
+    if active_chat_notice:
+        st.markdown("---")
+        notice_col, action_col = st.columns([4, 1])
+        with notice_col:
+            st.markdown("### 💬 02 / Ask NoticeBuddy")
+            st.caption(
+                f"Active notice: {active_chat_notice.get('title', 'Uploaded notice')} · "
+                f"{len(active_chat_notice.get('source_text', '')):,} characters"
+            )
+        with action_col:
+            if st.button("＋ New notice", key="notice_chat_new_notice", use_container_width=True):
+                st.session_state["chat_workspace_notice"] = None
+                st.session_state["chat_workspace_history"] = []
+                st.rerun()
+
+        for chat_message in st.session_state.setdefault("chat_workspace_history", []):
+            with st.chat_message(chat_message["role"]):
+                st.markdown(chat_message["content"])
+
+        new_chat_question = st.chat_input(
+            "Ask anything about this notice...",
+            key="notice_chat_question"
+        )
+        if new_chat_question and new_chat_question.strip():
+            question_text = new_chat_question.strip()
+            st.session_state["chat_workspace_history"].append({
+                "role": "user",
+                "content": question_text
+            })
+            with st.chat_message("user"):
+                st.markdown(question_text)
+
+            answer_text = ""
+            with st.chat_message("assistant"):
+                with st.spinner("NoticeBuddy is checking the original notice..."):
+                    try:
+                        answer_text = answer_notice_question(
+                            active_chat_notice["source_text"],
+                            "",
+                            question_text,
+                            active_chat_notice.get("language", "English")
+                        )
+                    except Exception:
+                        answer_text = offline_answer_notice_question(
+                            active_chat_notice["source_text"],
+                            question_text,
+                            active_chat_notice.get("language", "English")
+                        )
+                        st.info("AI service is temporarily unavailable. Showing matching information from the original notice.")
+                st.markdown(answer_text)
+
+            st.session_state["chat_workspace_history"].append({
+                "role": "assistant",
+                "content": answer_text
+            })
+
+        if st.session_state.get("chat_workspace_history"):
+            if st.button("🧹 Clear conversation", key="clear_notice_chat"):
+                st.session_state["chat_workspace_history"] = []
+                st.rerun()
+    else:
+        st.info("Load a notice above to start a source-based conversation. Your chat stays in this active browser session.")
 
 
 # ---------- ANALYZER COMMAND CENTER ----------
