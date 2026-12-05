@@ -13,39 +13,53 @@ https://github.com/krishagarwal369-droid/NoticeBuddy-AI
 - Google GenAI API for AI-powered notice explanations and Q&A.
 - EasyOCR for image text extraction.
 - PyMuPDF for extracting selectable text from PDFs.
-- SQLite for student accounts, notices, saved items, reminders, task lists and notice chats.
+- SQLite for local development, with Supabase PostgreSQL support for hosted persistence.
+- Psycopg 3 for PostgreSQL connections.
 - GitHub for source control; Streamlit Community Cloud for demo deployment.
 
 ## Database
 
-The app creates its SQLite database automatically on first run.
+The app supports two storage modes through `database.py`:
 
-- Database module: `database.py`
-- Default local database file: `noticebuddy.db`
-- Optional database file path: set the `NOTICEBUDDY_DB_PATH` environment variable.
-- Tables: `students`, `notices`, `manual_deadlines`, `action_tasks`, `notice_chats`, and `chat_workspaces`.
-- Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes, not as plain text.
+- **Local development:** SQLite, saved to `noticebuddy.db` (or the path in `NOTICEBUDDY_DB_PATH`).
+- **Hosted deployment:** Supabase PostgreSQL, enabled by setting `DATABASE_URL`.
 
-### Important deployment note
+The app creates its tables automatically on first run. Tables include `students`, `notices`, `manual_deadlines`, `action_tasks`, `notice_chats`, and `chat_workspaces`.
 
-SQLite is suitable for local development and a server with a persistent disk. Streamlit Community Cloud's local filesystem is not a reliable permanent database location and may be reset when an app is restarted or redeployed. For reliable hosted persistence, configure an external database such as Supabase/PostgreSQL and connect the app to it before claiming production-grade cloud storage. Do not commit the database file or secrets to GitHub.
+Student passwords are stored as salted PBKDF2-HMAC-SHA256 hashes, not plain text.
+
+### Enable Supabase PostgreSQL on Streamlit Community Cloud
+
+1. Create/open a Supabase project.
+2. In the Supabase project, choose **Connect** and copy the **Session pooler** PostgreSQL connection URI. Use the actual host, port and username provided by Supabase; do not make up the pooler hostname. Enable SSL with `sslmode=require`.
+3. Open the app in Streamlit Community Cloud, click **Manage app → Settings → Secrets**, and add the following TOML entry, replacing the placeholder with the full URI:
+   ```toml
+   DATABASE_URL = "postgresql://postgres.<PROJECT_REF>:<DB_PASSWORD>@<SESSION_POOLER_HOST>:5432/postgres?sslmode=require"
+   ```
+4. Save the Secrets settings. On restart, NoticeBuddy reads `DATABASE_URL` and automatically creates the database tables in Supabase.
+5. Confirm the sidebar reports **Supabase PostgreSQL**.
+
+For detailed setup and troubleshooting, see [SUPABASE_SETUP.md](SUPABASE_SETUP.md).
+
+**Security:** Never send the database password in chat or commit it to GitHub. Keep it only in Streamlit Secrets. If the password contains reserved URL characters, URL-encode it before inserting it into the connection URI.
 
 ## Demo student account
 
 - Email: `student@noticebuddy.ai`
 - Password: `NBStudent@2026`
 
-This shared demo credential is for demonstrations only. It should be replaced or disabled before public production use.
+This shared demo credential is for demonstrations only. Replace or disable it before public production use.
 
 ## AI Model / Tool Documentation
 - Google GenAI API: https://ai.google.dev/gemini-api/docs
 - Streamlit: https://docs.streamlit.io
 - EasyOCR: https://github.com/JaidedAI/EasyOCR
 - PyMuPDF: https://pymupdf.readthedocs.io/
+- Supabase PostgreSQL: https://supabase.com/docs/guides/database/connecting-to-postgres
 
 ## Research and Data Sources
 - User-provided college, scholarship, and government notices.
-- Official documentation for Google GenAI API, Streamlit, EasyOCR, PyMuPDF, and SQLite.
+- Official documentation for Google GenAI API, Streamlit, EasyOCR, PyMuPDF, SQLite, and Supabase.
 - No external research dataset is claimed.
 
 ## Contact
