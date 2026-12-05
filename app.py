@@ -22,7 +22,8 @@ from database import (
     init_db, create_student, get_student, save_notice, list_notices,
     set_notice_saved, delete_notice, save_manual_deadline,
     list_manual_deadlines, replace_action_tasks, list_action_tasks,
-    save_notice_chat, list_notice_chats,
+    save_notice_chat, list_notice_chats, save_chat_workspace,
+    get_latest_chat_workspace,
 )
 st.set_page_config(
     page_title="NoticeBuddy AI",
@@ -6649,7 +6650,7 @@ def extract_notice_dates(notice_text):
 
 
 def add_analysis_record(notice_text, explanation, language):
-    """Keep personal notice history only in this browser session."""
+    """Add a notice to the active workspace and persist it for signed-in students."""
     first_line = next((line.strip(" #\t") for line in notice_text.splitlines() if line.strip()), "")
     title = first_line[:88] + ("…" if len(first_line) > 88 else "")
     if not title:
@@ -6891,7 +6892,7 @@ AI_ACTIVITY_HTML = f"""
 """
 
 
-# All history is scoped to the user's active Streamlit session.
+# Unauthenticated use is session-scoped; signed-in student records are loaded from SQLite.
 st.session_state.setdefault("notice_history", [])
 st.session_state.setdefault("manual_deadlines", [])
 st.session_state.setdefault("notice_chats", {})
@@ -6908,7 +6909,7 @@ DEMO_STUDENT_PASSWORD = "NBStudent@2026"
 
 
 def _student_password_hash(password):
-    """Salt and hash passwords; accounts remain session-only in this prototype."""
+    """Salt and hash student passwords before storing them in SQLite."""
     salt = secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 160000)
     return f"{salt.hex()}:{digest.hex()}"
@@ -6951,6 +6952,18 @@ def _load_student_workspace(email):
     st.session_state["manual_deadlines"] = list_manual_deadlines(email)
     st.session_state["action_tasks"] = list_action_tasks(email)
     st.session_state["notice_chats"] = list_notice_chats(email)
+    latest_chat = get_latest_chat_workspace(email)
+    if latest_chat:
+        st.session_state["chat_workspace_notice"] = {
+            "id": latest_chat["id"],
+            "title": latest_chat["title"],
+            "source_text": latest_chat["source_text"],
+            "language": latest_chat["language"],
+        }
+        st.session_state["chat_workspace_history"] = latest_chat.get("messages", [])
+    else:
+        st.session_state["chat_workspace_notice"] = None
+        st.session_state["chat_workspace_history"] = []
     st.session_state["voice_history"] = []
 
 
@@ -6961,6 +6974,8 @@ def _logout_student():
     st.session_state["action_tasks"] = []
     st.session_state["notice_chats"] = {}
     st.session_state["latest_notice_id"] = None
+    st.session_state["chat_workspace_notice"] = None
+    st.session_state["chat_workspace_history"] = []
     st.session_state["navigation_redirect"] = "🏠 Home"
     st.rerun()
 
@@ -7035,7 +7050,7 @@ def render_student_login():
         <div class="student-auth-shell">
           <div class="student-auth-kicker">STUDENT ACCOUNT</div>
           <div class="student-auth-title">You're signed in.</div>
-          <div class="student-auth-copy">Your student workspace is ready. Open your dashboard to review notices, saved items and deadlines from this app session.</div>
+          <div class="student-auth-copy">Your student workspace is ready. Open your dashboard to review your saved notices, items and deadlines.</div>
         </div>
         """, unsafe_allow_html=True)
         st.markdown(
@@ -7066,7 +7081,7 @@ def render_student_login():
 
     feature_cols = st.columns(3)
     feature_items = [
-        ("📄", "Notice library", "Review analyzed and saved notices from this session."),
+        ("📄", "Notice library", "Review analyzed and saved notices in your student account."),
         ("📅", "Deadline view", "Keep upcoming notice dates and manual reminders together."),
         ("✅", "Action center", "Turn notice instructions into manageable tasks.")
     ]
@@ -8702,7 +8717,7 @@ elif page == "📊 Dashboard":
         <div class="page-heading">
           <div class="eyebrow">STUDENT COMMAND DASHBOARD</div>
           <h1>Your notices. One place.</h1>
-          <p>Review this session's analysis history, saved notices, important dates and personal deadline reminders.</p>
+          <p>Review your analysis history, saved notices, important dates and personal deadline reminders.</p>
         </div>
         """, unsafe_allow_html=True)
 
@@ -8789,9 +8804,9 @@ elif page == "📊 Dashboard":
                 if records:
                     export_data = json.dumps(records, ensure_ascii=False, indent=2)
                     st.download_button(
-                        "⬇️ Export session history (JSON)",
+                        "⬇️ Export notice history (JSON)",
                         data=export_data,
-                        file_name="noticebuddy_session_history.json",
+                        file_name="noticebuddy_notice_history.json",
                         mime="application/json",
                         key="export_notice_history",
                         use_container_width=True
@@ -8905,7 +8920,7 @@ elif page == "📊 Dashboard":
                     f'<span class="deadline-pill normal">{countdown}</span></div>',
                     unsafe_allow_html=True
                 )
-            st.caption("Calendar reminders are local to this active session. Check the original notice before acting on a detected date.")
+            st.caption("Personal reminders are saved to your student database when signed in. Check the original notice before acting on a detected date.")
 
         with history_tab:
             st.markdown('<div class="home-section-title">Recent analyses</div>', unsafe_allow_html=True)
@@ -9276,7 +9291,7 @@ elif page == "✅ Action Center":
         </div>
         """, unsafe_allow_html=True)
 
-    st.caption("Action Center tasks are stored only in this active Streamlit session. Export CSV/JSON to keep a copy. Suggested items come from matching lines/dates in the provided notice; always verify them against the official source.")
+    st.caption("Action Center tasks are saved to your student database when signed in. Without login they remain session-only. Suggested items come from matching lines/dates in the provided notice; always verify them against the official source.")
 
 
 # ---------- VOICE ASSISTANT ----------
@@ -9578,6 +9593,13 @@ elif page == "💬 Notice Chat":
                     "language": chat_language
                 }
                 st.session_state["chat_workspace_history"] = []
+                student_email = _current_student_email()
+                if student_email:
+                    save_chat_workspace(
+                        student_email,
+                        st.session_state["chat_workspace_notice"],
+                        [],
+                    )
                 st.success("Notice loaded. You can start asking questions below.")
             elif not chat_uploaded_file:
                 st.warning("Paste notice text or upload a readable notice first.")
@@ -9638,13 +9660,23 @@ elif page == "💬 Notice Chat":
                 "role": "assistant",
                 "content": answer_text
             })
+            student_email = _current_student_email()
+            if student_email:
+                save_chat_workspace(
+                    student_email,
+                    active_chat_notice,
+                    st.session_state["chat_workspace_history"],
+                )
 
         if st.session_state.get("chat_workspace_history"):
             if st.button("🧹 Clear conversation", key="clear_notice_chat"):
                 st.session_state["chat_workspace_history"] = []
+                student_email = _current_student_email()
+                if student_email:
+                    save_chat_workspace(student_email, active_chat_notice, [])
                 st.rerun()
     else:
-        st.info("Load a notice above to start a source-based conversation. Your chat stays in this active browser session.")
+        st.info("Load a notice above to start a source-based conversation. Sign in to keep this chat in your student account; otherwise it stays in this browser session.")
 
 
 # ---------- ANALYZER COMMAND CENTER ----------
@@ -9786,7 +9818,10 @@ elif page == "✨ Analyzer":
                 used_model = st.session_state.get("last_ai_model")
                 if used_model:
                     st.caption(f"Answered by {used_model}")
-                st.success("Notice analyzed and added to this session's history. Use ☆ Save notice to bookmark it.")
+                if _current_student_email():
+                    st.success("Notice analyzed and saved to your student account database. Use ☆ Save notice to bookmark it.")
+                else:
+                    st.success("Notice analyzed for this session. Sign in through Student Login to save it to your account.")
                 render_saved_analysis(record)
 
     else:
