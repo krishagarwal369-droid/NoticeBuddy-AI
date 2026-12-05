@@ -1,8 +1,11 @@
-"""SQLite persistence for NoticeBuddy AI.
+"""Dual-backend persistence for NoticeBuddy AI.
 
-Local deployments: data is stored in noticebuddy.db (or NOTICEBUDDY_DB_PATH).
-For Streamlit Community Cloud, attach persistent external storage or migrate to a
-hosted database such as PostgreSQL/Supabase; the app's local filesystem is ephemeral.
+- Local development: SQLite file (noticebuddy.db by default).
+- Hosted deployments: set DATABASE_URL to a Supabase/PostgreSQL connection URI.
+  The schema is created automatically on first launch.
+
+For Supabase, use the Session Pooler URI from Project -> Connect and enable SSL
+with sslmode=require. Never commit DATABASE_URL or any database password.
 """
 from __future__ import annotations
 
@@ -15,6 +18,20 @@ from pathlib import Path
 from typing import Any, Iterator
 
 _DEFAULT_DB_PATH = Path(__file__).resolve().parent / "noticebuddy.db"
+_DATABASE_URL: str | None = None
+
+
+def configure_database(database_url: str | None = None) -> None:
+    """Select PostgreSQL when DATABASE_URL is configured; otherwise use SQLite."""
+    global _DATABASE_URL
+    normalized = str(database_url or "").strip()
+    if normalized and not normalized.startswith(("postgres://", "postgresql://")):
+        raise ValueError("DATABASE_URL must be a PostgreSQL connection URI.")
+    _DATABASE_URL = normalized or None
+
+
+def database_backend() -> str:
+    return "Supabase PostgreSQL" if _DATABASE_URL else "SQLite (local)"
 
 
 def database_path() -> Path:
@@ -22,16 +39,53 @@ def database_path() -> Path:
     return Path(configured).expanduser() if configured else _DEFAULT_DB_PATH
 
 
+class _PostgresConnection:
+    """Small adapter so the same parameterized SQL works with SQLite and psycopg."""
+
+    def __init__(self, connection: Any):
+        self._connection = connection
+
+    def execute(self, statement: str, parameters: tuple[Any, ...] = ()) -> Any:
+        return self._connection.execute(statement.replace("?", "%s"), parameters)
+
+    def executemany(self, statement: str, parameters: list[tuple[Any, ...]]) -> Any:
+        return self._connection.executemany(statement.replace("?", "%s"), parameters)
+
+    def executescript(self, script: str) -> None:
+        for statement in script.split(";"):
+            if statement.strip():
+                self.execute(statement)
+
+
 @contextmanager
-def _connection() -> Iterator[sqlite3.Connection]:
-    path = database_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(str(path), timeout=30)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    connection.execute("PRAGMA journal_mode = WAL")
+def _connection() -> Iterator[Any]:
+    if _DATABASE_URL:
+        try:
+            import psycopg
+            from psycopg.rows import dict_row
+        except ImportError as exc:
+            raise RuntimeError(
+                "PostgreSQL is configured but psycopg is not installed. "
+                "Add psycopg[binary] to requirements.txt."
+            ) from exc
+
+        connection = psycopg.connect(
+            _DATABASE_URL,
+            row_factory=dict_row,
+            connect_timeout=12,
+        )
+        adapter = _PostgresConnection(connection)
+    else:
+        path = database_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        connection = sqlite3.connect(str(path), timeout=30)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA journal_mode = WAL")
+        adapter = connection
+
     try:
-        yield connection
+        yield adapter
         connection.commit()
     except Exception:
         connection.rollback()
@@ -45,12 +99,12 @@ def _now() -> str:
 
 
 def init_db() -> None:
-    """Create all application tables and indexes if they do not exist."""
+    """Create application tables and indexes if they do not exist."""
     with _connection() as conn:
         conn.executescript(
             """
             CREATE TABLE IF NOT EXISTS students (
-                email TEXT PRIMARY KEY COLLATE NOCASE,
+                email TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
                 college TEXT NOT NULL,
                 course TEXT NOT NULL,
@@ -133,9 +187,10 @@ def create_student(account: dict[str, Any]) -> bool:
     with _connection() as conn:
         cursor = conn.execute(
             """
-            INSERT OR IGNORE INTO students
+            INSERT INTO students
                 (email, name, college, course, year, password_hash, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(email) DO NOTHING
             """,
             (
                 email,
@@ -341,7 +396,6 @@ def list_notice_chats(student_email: str) -> dict[str, list[dict[str, Any]]]:
         except (TypeError, json.JSONDecodeError):
             chats[row["notice_id"]] = []
     return chats
-
 
 
 def save_chat_workspace(student_email: str, workspace: dict[str, Any], messages: list[dict[str, Any]]) -> None:
