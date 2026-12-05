@@ -9,6 +9,7 @@ import re
 import json
 import hashlib
 import hmac
+import secrets
 import csv
 from io import StringIO
 from html import escape as html_escape
@@ -6886,8 +6887,20 @@ DEMO_STUDENT_PASSWORD = "NBStudent@2026"
 
 
 def _student_password_hash(password):
-    """Hash demo passwords; accounts remain session-only in this prototype."""
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+    """Salt and hash passwords; accounts remain session-only in this prototype."""
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 160000)
+    return f"{salt.hex()}:{digest.hex()}"
+
+
+def _student_password_matches(password, stored_hash):
+    try:
+        salt_hex, expected_digest = stored_hash.split(":", 1)
+        salt = bytes.fromhex(salt_hex)
+        actual_digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 160000).hex()
+        return hmac.compare_digest(expected_digest, actual_digest)
+    except (ValueError, TypeError):
+        return False
 
 
 def _student_accounts():
@@ -7026,8 +7039,7 @@ def render_student_login():
         if login_submitted:
             normalized_email = email.strip().lower()
             account = _student_accounts().get(normalized_email)
-            supplied_hash = _student_password_hash(password)
-            if account and hmac.compare_digest(account.get("password_hash", ""), supplied_hash):
+            if account and _student_password_matches(password, account.get("password_hash", "")):
                 _activate_student(normalized_email, account)
             else:
                 st.error("Email or password is incorrect. Check your details or create a student profile.")
@@ -8606,7 +8618,21 @@ elif page == "📊 Dashboard":
         render_student_login()
     else:
         student_user = st.session_state["student_user"]
-        profile_col, signout_col = st.columns([0.82, 0.18], vertical_alignment="center")
+        st.markdown("""
+        <style>
+        .student-profile-banner {
+            border: 1px solid rgba(98,216,255,.34);
+            border-radius: 18px;
+            padding: 18px 20px;
+            background: linear-gradient(110deg,rgba(88,74,194,.22),rgba(16,126,174,.13));
+            margin: 12px 0 18px;
+        }
+        .student-profile-banner .kicker { color:#82E5FF; font-size:10px; font-weight:900; letter-spacing:1.8px; }
+        .student-profile-banner .name { color:#F6F7FF; font-size:24px; font-weight:900; margin:5px 0; }
+        .student-profile-banner .meta { color:#B9C7E7; font-size:12px; line-height:1.6; }
+        </style>
+        """, unsafe_allow_html=True)
+        profile_col, signout_col = st.columns([0.82, 0.18])
         with profile_col:
             st.markdown(
                 f'<div class="student-profile-banner"><div class="kicker">STUDENT PORTAL / PERSONAL DASHBOARD</div>'
