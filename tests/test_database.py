@@ -83,6 +83,23 @@ class NoticeBuddyDatabaseTests(unittest.TestCase):
         database.replace_action_tasks(self.email, tasks)
         self.assertTrue(database.list_action_tasks(self.email)[0]["completed"])
 
+    def test_standalone_chat_workspace_survives_reload(self):
+        workspace = {
+            "id": "workspace-1",
+            "title": "Scholarship notice",
+            "source_text": "Apply before 20 December 2026.",
+            "language": "Hinglish",
+        }
+        messages = [
+            {"role": "user", "content": "Last date kya hai?"},
+            {"role": "assistant", "content": "20 December 2026."},
+        ]
+        database.save_chat_workspace(self.email, workspace, messages)
+        loaded = database.get_latest_chat_workspace(self.email)
+        self.assertEqual(loaded["id"], "workspace-1")
+        self.assertEqual(loaded["source_text"], workspace["source_text"])
+        self.assertEqual(loaded["messages"], messages)
+
 
 if __name__ == "__main__":
     unittest.main()
