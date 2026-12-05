@@ -3,3 +3,8 @@ __pycache__/
 .venv/
 venv/
 .env
+
+# Local SQLite database files
+noticebuddy.db
+noticebuddy.db-shm
+noticebuddy.db-wal
