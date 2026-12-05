@@ -18,11 +18,20 @@ import uuid
 import calendar as calendar_module
 from datetime import date, datetime, timedelta
 import streamlit.components.v1 as components
+from database import (
+    init_db, create_student, get_student, save_notice, list_notices,
+    set_notice_saved, delete_notice, save_manual_deadline,
+    list_manual_deadlines, replace_action_tasks, list_action_tasks,
+    save_notice_chat, list_notice_chats,
+)
 st.set_page_config(
     page_title="NoticeBuddy AI",
     page_icon="📄",
     layout="wide"
 )
+
+# Create the SQLite schema automatically on first app run.
+init_db()
 
 # ---------- DESIGN ----------
 st.markdown("""
@@ -6657,6 +6666,9 @@ def add_analysis_record(notice_text, explanation, language):
     }
     st.session_state.setdefault("notice_history", []).insert(0, record)
     st.session_state["latest_notice_id"] = record["id"]
+    student_email = _current_student_email()
+    if student_email:
+        save_notice(student_email, record)
     return record
 
 
@@ -6664,10 +6676,16 @@ def toggle_saved_notice(notice_id):
     for item in st.session_state.get("notice_history", []):
         if item.get("id") == notice_id:
             item["saved"] = not item.get("saved", False)
+            student_email = _current_student_email()
+            if student_email:
+                set_notice_saved(student_email, notice_id, item["saved"])
             break
 
 
 def delete_notice_record(notice_id):
+    student_email = _current_student_email()
+    if student_email:
+        delete_notice(student_email, notice_id)
     st.session_state["notice_history"] = [
         item for item in st.session_state.get("notice_history", [])
         if item.get("id") != notice_id
@@ -6795,6 +6813,9 @@ def render_saved_analysis(record):
                     chats.append({"role": "user", "text": question.strip()})
                     chats.append({"role": "assistant", "text": answer})
                     st.caption(f"AI service details: {exc}")
+        student_email = _current_student_email()
+        if submitted and student_email:
+            save_notice_chat(student_email, record["id"], chats)
         for message in chats:
             if message.get("role") == "user":
                 st.chat_message("user").write(message.get("text", ""))
@@ -6903,18 +6924,45 @@ def _student_password_matches(password, stored_hash):
         return False
 
 
-def _student_accounts():
-    accounts = st.session_state.setdefault("student_accounts", {})
-    if DEMO_STUDENT_EMAIL not in accounts:
-        accounts[DEMO_STUDENT_EMAIL] = {
+def _current_student_email():
+    student = st.session_state.get("student_user") or {}
+    return str(student.get("email", "")).strip().lower() or None
+
+
+def _ensure_demo_student():
+    if get_student(DEMO_STUDENT_EMAIL) is None:
+        create_student({
             "name": "Demo Student",
             "email": DEMO_STUDENT_EMAIL,
             "college": "NoticeBuddy Demo Campus",
             "course": "B.Tech CSE",
             "year": "2nd Year",
-            "password_hash": _student_password_hash(DEMO_STUDENT_PASSWORD)
-        }
-    return accounts
+            "password_hash": _student_password_hash(DEMO_STUDENT_PASSWORD),
+        })
+
+
+def _load_student_workspace(email):
+    """Replace session data with the selected student's saved database records."""
+    st.session_state["notice_history"] = list_notices(email)
+    st.session_state["latest_notice_id"] = (
+        st.session_state["notice_history"][0]["id"]
+        if st.session_state["notice_history"] else None
+    )
+    st.session_state["manual_deadlines"] = list_manual_deadlines(email)
+    st.session_state["action_tasks"] = list_action_tasks(email)
+    st.session_state["notice_chats"] = list_notice_chats(email)
+    st.session_state["voice_history"] = []
+
+
+def _logout_student():
+    st.session_state.pop("student_user", None)
+    st.session_state["notice_history"] = []
+    st.session_state["manual_deadlines"] = []
+    st.session_state["action_tasks"] = []
+    st.session_state["notice_chats"] = {}
+    st.session_state["latest_notice_id"] = None
+    st.session_state["navigation_redirect"] = "🏠 Home"
+    st.rerun()
 
 
 def _activate_student(email, account):
@@ -6925,13 +6973,15 @@ def _activate_student(email, account):
         "course": account.get("course", "Course not added"),
         "year": account.get("year", "Year not added")
     }
+    _load_student_workspace(email)
     st.session_state["navigation_redirect"] = "📊 Dashboard"
     st.session_state.pop("student_login_error", None)
     st.rerun()
 
 
 def render_student_login():
-    """Render a student login and session-only account creation screen."""
+    """Render a student login and database-backed student registration screen."""
+    _ensure_demo_student()
     st.markdown("""
     <style>
     .student-auth-shell {
@@ -7003,9 +7053,7 @@ def render_student_login():
                 st.rerun()
         with logout_col:
             if st.button("↪ Sign out", key="student_login_signout", use_container_width=True):
-                st.session_state.pop("student_user", None)
-                st.session_state["navigation_redirect"] = "🏠 Home"
-                st.rerun()
+                _logout_student()
         return
 
     st.markdown("""
@@ -7038,7 +7086,7 @@ def render_student_login():
             login_submitted = st.form_submit_button("Sign in to dashboard →", use_container_width=True)
         if login_submitted:
             normalized_email = email.strip().lower()
-            account = _student_accounts().get(normalized_email)
+            account = get_student(normalized_email)
             if account and _student_password_matches(password, account.get("password_hash", "")):
                 _activate_student(normalized_email, account)
             else:
@@ -7047,9 +7095,10 @@ def render_student_login():
         st.info(
             f"TechFest demo account — Email: {DEMO_STUDENT_EMAIL}  |  Password: {DEMO_STUDENT_PASSWORD}"
         )
+        st.caption("Demo profile is stored in the SQLite database and can be used for testing the student portal.")
 
     with signup_tab:
-        st.caption("Create a temporary demo profile. It is available only in this active Streamlit session.")
+        st.caption("Create your student profile. Your account is saved in the SQLite database used by this app.")
         with st.form("student_signup_form"):
             full_name = st.text_input("Full name", placeholder="Enter your name")
             new_email = st.text_input("College email", placeholder="you@example.com")
@@ -7061,12 +7110,11 @@ def render_student_login():
             signup_submitted = st.form_submit_button("Create profile & continue →", use_container_width=True)
         if signup_submitted:
             normalized_email = new_email.strip().lower()
-            accounts = _student_accounts()
             if not full_name.strip() or not normalized_email or not college.strip() or not course.strip():
                 st.error("Please complete your name, email, college and course.")
             elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", normalized_email):
                 st.error("Enter a valid email address.")
-            elif normalized_email in accounts:
+            elif get_student(normalized_email):
                 st.error("An account with this email already exists. Please sign in.")
             elif len(new_password) < 8:
                 st.error("Use a password with at least 8 characters.")
@@ -7081,8 +7129,10 @@ def render_student_login():
                     "year": year,
                     "password_hash": _student_password_hash(new_password)
                 }
-                accounts[normalized_email] = account
-                _activate_student(normalized_email, account)
+                if create_student(account):
+                    _activate_student(normalized_email, account)
+                else:
+                    st.error("An account with this email already exists. Please sign in.")
 
 
 # ---------- APP NAVIGATION ----------
@@ -7100,6 +7150,9 @@ def sync_action_task_completion(task_id):
     for task in st.session_state.get("action_tasks", []):
         if task.get("id") == task_id:
             task["completed"] = completed
+            student_email = _current_student_email()
+            if student_email:
+                replace_action_tasks(student_email, st.session_state.get("action_tasks", []))
             break
 
 
@@ -8643,9 +8696,7 @@ elif page == "📊 Dashboard":
             )
         with signout_col:
             if st.button("↪ Sign out", key="student_dashboard_signout", use_container_width=True):
-                st.session_state.pop("student_user", None)
-                st.session_state["navigation_redirect"] = "🏠 Home"
-                st.rerun()
+                _logout_student()
 
         st.markdown("""
         <div class="page-heading">
@@ -8746,7 +8797,7 @@ elif page == "📊 Dashboard":
                         use_container_width=True
                     )
             st.button("✅ Open Action Center", key="dashboard_open_action_center", on_click=go_to_action_center, use_container_width=True)
-        st.caption("Privacy note: history and saved notices are held only in this active app session. They are not stored in a permanent database and may be cleared when the session ends.")
+        st.caption("Database: student notices, saved items, reminders and tasks are stored in SQLite. On a local/persistent host, they remain available after sign-out and app restart. Streamlit Community Cloud local files can be reset; use a hosted database for reliable cloud persistence.")
 
         with saved_tab:
             st.markdown('<div class="home-section-title">Your saved notices</div>', unsafe_allow_html=True)
@@ -8786,14 +8837,18 @@ elif page == "📊 Dashboard":
                 if not reminder_title.strip():
                     st.warning("Enter a title for the reminder.")
                 else:
-                    st.session_state.setdefault("manual_deadlines", []).append({
+                    reminder = {
                         "id": uuid.uuid4().hex[:12],
                         "date": reminder_date.isoformat(),
                         "label": reminder_title.strip(),
                         "note": reminder_note.strip() or "Personal reminder",
                         "kind": "Manual reminder"
-                    })
-                    st.success("Reminder added to this session's calendar.")
+                    }
+                    st.session_state.setdefault("manual_deadlines", []).append(reminder)
+                    student_email = _current_student_email()
+                    if student_email:
+                        save_manual_deadline(student_email, reminder)
+                    st.success("Reminder saved to your calendar.")
 
             chosen_date = st.date_input("Choose month to display", value=date.today(), key="calendar_month")
             year, month = chosen_date.year, chosen_date.month
@@ -9061,6 +9116,9 @@ elif page == "✅ Action Center":
 
             if new_tasks:
                 action_tasks.extend(new_tasks)
+                student_email = _current_student_email()
+                if student_email:
+                    replace_action_tasks(student_email, action_tasks)
                 st.session_state["action_flash_message"] = f"Checklist built: {len(new_tasks)} task(s) added from {source_title}."
                 st.rerun()
             else:
@@ -9100,6 +9158,9 @@ elif page == "✅ Action Center":
                 "created_at": datetime.now().isoformat(timespec="minutes"),
                 "origin": "manual"
             })
+            student_email = _current_student_email()
+            if student_email:
+                replace_action_tasks(student_email, action_tasks)
             st.session_state["action_flash_message"] = "Task added to your Action Center."
             st.rerun()
 
@@ -9169,6 +9230,9 @@ elif page == "✅ Action Center":
             with task_cols[3]:
                 if st.button("Delete", key=f"action_delete_{task['id']}", use_container_width=True):
                     st.session_state["action_tasks"] = [item for item in action_tasks if item.get("id") != task.get("id")]
+                    student_email = _current_student_email()
+                    if student_email:
+                        replace_action_tasks(student_email, st.session_state["action_tasks"])
                     st.rerun()
 
         export_csv_buffer = StringIO()
