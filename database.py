@@ -107,6 +107,20 @@ def init_db() -> None:
                 FOREIGN KEY(student_email) REFERENCES students(email) ON DELETE CASCADE,
                 FOREIGN KEY(notice_id) REFERENCES notices(id) ON DELETE CASCADE
             );
+
+            CREATE TABLE IF NOT EXISTS chat_workspaces (
+                student_email TEXT NOT NULL,
+                notice_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                source_text TEXT NOT NULL,
+                language TEXT NOT NULL,
+                messages_json TEXT NOT NULL DEFAULT '[]',
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY(student_email, notice_id),
+                FOREIGN KEY(student_email) REFERENCES students(email) ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS idx_chat_workspaces_student_updated
+                ON chat_workspaces(student_email, updated_at DESC);
             """
         )
 
@@ -327,3 +341,58 @@ def list_notice_chats(student_email: str) -> dict[str, list[dict[str, Any]]]:
         except (TypeError, json.JSONDecodeError):
             chats[row["notice_id"]] = []
     return chats
+
+
+
+def save_chat_workspace(student_email: str, workspace: dict[str, Any], messages: list[dict[str, Any]]) -> None:
+    """Persist the standalone Notice Chat workspace independently of Analyzer history."""
+    with _connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO chat_workspaces
+                (student_email, notice_id, title, source_text, language, messages_json, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(student_email, notice_id) DO UPDATE SET
+                title=excluded.title,
+                source_text=excluded.source_text,
+                language=excluded.language,
+                messages_json=excluded.messages_json,
+                updated_at=excluded.updated_at
+            """,
+            (
+                str(student_email).strip().lower(),
+                str(workspace["id"]),
+                str(workspace.get("title", "Uploaded notice")),
+                str(workspace.get("source_text", "")),
+                str(workspace.get("language", "English")),
+                json.dumps(messages, ensure_ascii=False),
+                _now(),
+            ),
+        )
+
+
+def get_latest_chat_workspace(student_email: str) -> dict[str, Any] | None:
+    with _connection() as conn:
+        row = conn.execute(
+            """
+            SELECT notice_id, title, source_text, language, messages_json
+            FROM chat_workspaces
+            WHERE student_email = ?
+            ORDER BY updated_at DESC
+            LIMIT 1
+            """,
+            (str(student_email).strip().lower(),),
+        ).fetchone()
+    if not row:
+        return None
+    try:
+        messages = json.loads(row["messages_json"] or "[]")
+    except (TypeError, json.JSONDecodeError):
+        messages = []
+    return {
+        "id": row["notice_id"],
+        "title": row["title"],
+        "source_text": row["source_text"],
+        "language": row["language"],
+        "messages": messages if isinstance(messages, list) else [],
+    }
