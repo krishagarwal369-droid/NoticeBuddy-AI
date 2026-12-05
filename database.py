@@ -49,7 +49,9 @@ class _PostgresConnection:
         return self._connection.execute(statement.replace("?", "%s"), parameters)
 
     def executemany(self, statement: str, parameters: list[tuple[Any, ...]]) -> Any:
-        return self._connection.executemany(statement.replace("?", "%s"), parameters)
+        cursor = self._connection.cursor()
+        cursor.executemany(statement.replace("?", "%s"), parameters)
+        return cursor
 
     def executescript(self, script: str) -> None:
         for statement in script.split(";"):
