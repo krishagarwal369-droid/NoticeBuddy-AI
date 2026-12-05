@@ -7,6 +7,7 @@ import easyocr
 import numpy as np
 import re
 import json
+import os
 import hashlib
 import hmac
 import secrets
@@ -19,7 +20,8 @@ import calendar as calendar_module
 from datetime import date, datetime, timedelta
 import streamlit.components.v1 as components
 from database import (
-    init_db, create_student, get_student, save_notice, list_notices,
+    configure_database, database_backend, init_db,
+    create_student, get_student, save_notice, list_notices,
     set_notice_saved, delete_notice, save_manual_deadline,
     list_manual_deadlines, replace_action_tasks, list_action_tasks,
     save_notice_chat, list_notice_chats, save_chat_workspace,
@@ -31,8 +33,29 @@ st.set_page_config(
     layout="wide"
 )
 
-# Create the SQLite schema automatically on first app run.
-init_db()
+# Read cloud database credentials from Streamlit Secrets or environment variables.
+def _read_database_url():
+    configured_url = os.environ.get("DATABASE_URL", "").strip()
+    if configured_url:
+        return configured_url
+    try:
+        configured_url = str(st.secrets.get("DATABASE_URL", "")).strip()
+        if configured_url:
+            return configured_url
+        database_secrets = st.secrets.get("database", {})
+        return str(database_secrets.get("url", "")).strip() if database_secrets else ""
+    except Exception:
+        return ""
+
+
+# Use Supabase PostgreSQL when configured; otherwise retain SQLite for local development.
+configure_database(_read_database_url())
+try:
+    init_db()
+except Exception as database_error:
+    st.error("NoticeBuddy could not connect to its configured database. Check DATABASE_URL in Streamlit Secrets and confirm the Supabase project is active.")
+    st.caption(f"Database connection detail: {str(database_error)[:240]}")
+    st.stop()
 
 # ---------- DESIGN ----------
 st.markdown("""
@@ -7207,6 +7230,7 @@ with st.sidebar:
     )
     st.markdown("---")
     st.caption("Built by Kushagra Agarwal")
+    st.caption(f"Storage: {database_backend()}")
 
 
 # A second, compact navigation control is shown only on phones. It shares state
@@ -8812,7 +8836,10 @@ elif page == "📊 Dashboard":
                         use_container_width=True
                     )
             st.button("✅ Open Action Center", key="dashboard_open_action_center", on_click=go_to_action_center, use_container_width=True)
-        st.caption("Database: student notices, saved items, reminders and tasks are stored in SQLite. On a local/persistent host, they remain available after sign-out and app restart. Streamlit Community Cloud local files can be reset; use a hosted database for reliable cloud persistence.")
+        if database_backend() == "Supabase PostgreSQL":
+            st.caption("☁️ Cloud database connected: student notices, accounts, reminders, tasks and chats are saved in Supabase PostgreSQL.")
+        else:
+            st.warning("Local SQLite mode is active. On Streamlit Community Cloud, local files may reset. Add DATABASE_URL in Streamlit Secrets to connect Supabase PostgreSQL.")
 
         with saved_tab:
             st.markdown('<div class="home-section-title">Your saved notices</div>', unsafe_allow_html=True)
