@@ -18,7 +18,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate Python syntax
-        run: python -m py_compile app.py
+        run: python -m py_compile app.py database.py tests/test_database.py
+      - name: Test SQLite database persistence
+        run: python -m unittest discover -s tests -v
       - name: Validate embedded 3D interaction JavaScript
         run: |
           python - <<'PY'
