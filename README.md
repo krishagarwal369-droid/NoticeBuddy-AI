@@ -23,7 +23,7 @@ The app creates its SQLite database automatically on first run.
 - Database module: `database.py`
 - Default local database file: `noticebuddy.db`
 - Optional database file path: set the `NOTICEBUDDY_DB_PATH` environment variable.
-- Tables: `students`, `notices`, `manual_deadlines`, `action_tasks`, and `notice_chats`.
+- Tables: `students`, `notices`, `manual_deadlines`, `action_tasks`, `notice_chats`, and `chat_workspaces`.
 - Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes, not as plain text.
 
 ### Important deployment note
