@@ -7,6 +7,8 @@ import easyocr
 import numpy as np
 import re
 import json
+import hashlib
+import hmac
 import csv
 from io import StringIO
 from html import escape as html_escape
@@ -6877,6 +6879,200 @@ st.session_state.setdefault("voice_draft_transcript", "")
 st.session_state.setdefault("action_tasks", [])
 
 
+
+# ---------- STUDENT LOGIN / DEMO AUTH ----------
+DEMO_STUDENT_EMAIL = "student@noticebuddy.ai"
+DEMO_STUDENT_PASSWORD = "NBStudent@2026"
+
+
+def _student_password_hash(password):
+    """Hash demo passwords; accounts remain session-only in this prototype."""
+    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+
+
+def _student_accounts():
+    accounts = st.session_state.setdefault("student_accounts", {})
+    if DEMO_STUDENT_EMAIL not in accounts:
+        accounts[DEMO_STUDENT_EMAIL] = {
+            "name": "Demo Student",
+            "email": DEMO_STUDENT_EMAIL,
+            "college": "NoticeBuddy Demo Campus",
+            "course": "B.Tech CSE",
+            "year": "2nd Year",
+            "password_hash": _student_password_hash(DEMO_STUDENT_PASSWORD)
+        }
+    return accounts
+
+
+def _activate_student(email, account):
+    st.session_state["student_user"] = {
+        "name": account.get("name", "Student"),
+        "email": email,
+        "college": account.get("college", "College not added"),
+        "course": account.get("course", "Course not added"),
+        "year": account.get("year", "Year not added")
+    }
+    st.session_state["navigation_redirect"] = "📊 Dashboard"
+    st.session_state.pop("student_login_error", None)
+    st.rerun()
+
+
+def render_student_login():
+    """Render a student login and session-only account creation screen."""
+    st.markdown("""
+    <style>
+    .student-auth-shell {
+        border: 1px solid rgba(128,145,255,.32);
+        border-radius: 24px;
+        padding: 25px;
+        background:
+          radial-gradient(circle at 88% 8%,rgba(111,82,255,.22),transparent 34%),
+          linear-gradient(135deg,rgba(20,29,62,.97),rgba(8,18,39,.97));
+        box-shadow: 0 18px 50px rgba(0,0,0,.22);
+        margin: 8px 0 18px;
+    }
+    .student-auth-kicker {
+        color: #91DFFF; font-size: 11px; font-weight: 800;
+        letter-spacing: 2px; margin-bottom: 10px;
+    }
+    .student-auth-title {
+        color: #F6F7FF; font-size: clamp(27px,4vw,39px);
+        font-weight: 900; letter-spacing: -1px; line-height: 1.12;
+    }
+    .student-auth-copy {
+        color: #B9C5E6; font-size: 14px; line-height: 1.65;
+        margin-top: 10px; max-width: 650px;
+    }
+    .student-auth-feature {
+        height: 100%; min-height: 105px; padding: 15px;
+        border: 1px solid rgba(117,139,220,.26); border-radius: 15px;
+        background: rgba(255,255,255,.035);
+    }
+    .student-auth-feature b { color:#F1F4FF; display:block; margin-bottom:5px; }
+    .student-auth-feature span { color:#AAB9DC; font-size:12px; line-height:1.5; }
+    .student-profile-banner {
+        border:1px solid rgba(98,216,255,.34);
+        border-radius:18px; padding:18px 20px;
+        background:linear-gradient(110deg,rgba(88,74,194,.22),rgba(16,126,174,.13));
+        margin:12px 0 18px;
+    }
+    .student-profile-banner .kicker {
+        color:#82E5FF; font-size:10px; font-weight:900; letter-spacing:1.8px;
+    }
+    .student-profile-banner .name {
+        color:#F6F7FF; font-size:24px; font-weight:900; margin:5px 0;
+    }
+    .student-profile-banner .meta { color:#B9C7E7; font-size:12px; line-height:1.6; }
+    </style>
+    """, unsafe_allow_html=True)
+
+    current_user = st.session_state.get("student_user")
+    if current_user:
+        st.markdown("""
+        <div class="student-auth-shell">
+          <div class="student-auth-kicker">STUDENT ACCOUNT</div>
+          <div class="student-auth-title">You're signed in.</div>
+          <div class="student-auth-copy">Your student workspace is ready. Open your dashboard to review notices, saved items and deadlines from this app session.</div>
+        </div>
+        """, unsafe_allow_html=True)
+        st.markdown(
+            f'<div class="student-profile-banner"><div class="kicker">SIGNED-IN STUDENT</div>'
+            f'<div class="name">{html_escape(current_user.get("name", "Student"))}</div>'
+            f'<div class="meta">{html_escape(current_user.get("email", ""))}<br>'
+            f'{html_escape(current_user.get("course", ""))} · {html_escape(current_user.get("year", ""))}<br>'
+            f'{html_escape(current_user.get("college", ""))}</div></div>',
+            unsafe_allow_html=True
+        )
+        open_col, logout_col = st.columns(2)
+        with open_col:
+            if st.button("📊 Open student dashboard", key="student_login_open_dashboard", use_container_width=True):
+                st.session_state["navigation_redirect"] = "📊 Dashboard"
+                st.rerun()
+        with logout_col:
+            if st.button("↪ Sign out", key="student_login_signout", use_container_width=True):
+                st.session_state.pop("student_user", None)
+                st.session_state["navigation_redirect"] = "🏠 Home"
+                st.rerun()
+        return
+
+    st.markdown("""
+    <div class="student-auth-shell">
+      <div class="student-auth-kicker">NOTICEBUDDY AI / STUDENT PORTAL</div>
+      <div class="student-auth-title">Your student workspace<br>starts here.</div>
+      <div class="student-auth-copy">Sign in to open your personalized dashboard, keep track of analyzed notices and organize important dates in one place.</div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    feature_cols = st.columns(3)
+    feature_items = [
+        ("📄", "Notice library", "Review analyzed and saved notices from this session."),
+        ("📅", "Deadline view", "Keep upcoming notice dates and manual reminders together."),
+        ("✅", "Action center", "Turn notice instructions into manageable tasks.")
+    ]
+    for col, (icon, title, description) in zip(feature_cols, feature_items):
+        with col:
+            st.markdown(
+                f'<div class="student-auth-feature"><b>{icon} {title}</b><span>{description}</span></div>',
+                unsafe_allow_html=True
+            )
+
+    login_tab, signup_tab = st.tabs(["🔐 Student login", "✨ Create student profile"])
+
+    with login_tab:
+        with st.form("student_login_form"):
+            email = st.text_input("College email", placeholder="you@example.com")
+            password = st.text_input("Password", type="password", placeholder="Enter your password")
+            login_submitted = st.form_submit_button("Sign in to dashboard →", use_container_width=True)
+        if login_submitted:
+            normalized_email = email.strip().lower()
+            account = _student_accounts().get(normalized_email)
+            supplied_hash = _student_password_hash(password)
+            if account and hmac.compare_digest(account.get("password_hash", ""), supplied_hash):
+                _activate_student(normalized_email, account)
+            else:
+                st.error("Email or password is incorrect. Check your details or create a student profile.")
+
+        st.info(
+            f"TechFest demo account — Email: {DEMO_STUDENT_EMAIL}  |  Password: {DEMO_STUDENT_PASSWORD}"
+        )
+
+    with signup_tab:
+        st.caption("Create a temporary demo profile. It is available only in this active Streamlit session.")
+        with st.form("student_signup_form"):
+            full_name = st.text_input("Full name", placeholder="Enter your name")
+            new_email = st.text_input("College email", placeholder="you@example.com")
+            college = st.text_input("College / University", placeholder="Your institution")
+            course = st.text_input("Course / Branch", value="B.Tech CSE")
+            year = st.selectbox("Study year", ["1st Year", "2nd Year", "3rd Year", "4th Year", "Other"])
+            new_password = st.text_input("Create password", type="password")
+            confirm_password = st.text_input("Confirm password", type="password")
+            signup_submitted = st.form_submit_button("Create profile & continue →", use_container_width=True)
+        if signup_submitted:
+            normalized_email = new_email.strip().lower()
+            accounts = _student_accounts()
+            if not full_name.strip() or not normalized_email or not college.strip() or not course.strip():
+                st.error("Please complete your name, email, college and course.")
+            elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", normalized_email):
+                st.error("Enter a valid email address.")
+            elif normalized_email in accounts:
+                st.error("An account with this email already exists. Please sign in.")
+            elif len(new_password) < 8:
+                st.error("Use a password with at least 8 characters.")
+            elif new_password != confirm_password:
+                st.error("The passwords do not match.")
+            else:
+                account = {
+                    "name": full_name.strip(),
+                    "email": normalized_email,
+                    "college": college.strip(),
+                    "course": course.strip(),
+                    "year": year,
+                    "password_hash": _student_password_hash(new_password)
+                }
+                accounts[normalized_email] = account
+                _activate_student(normalized_email, account)
+
+
 # ---------- APP NAVIGATION ----------
 def go_to_analyzer():
     st.session_state["main_navigation"] = "✨ Analyzer"
@@ -6904,6 +7100,11 @@ def _sync_sidebar_navigation():
     st.session_state["mobile_navigation"] = st.session_state.get("main_navigation", "🏠 Home")
 
 
+pending_navigation = st.session_state.pop("navigation_redirect", None)
+if pending_navigation:
+    st.session_state["main_navigation"] = pending_navigation
+    st.session_state["mobile_navigation"] = pending_navigation
+
 st.session_state.setdefault("main_navigation", "🏠 Home")
 # Sync here as well so programmatic routes (for example, Analyze buttons) update the dock.
 st.session_state["mobile_navigation"] = st.session_state.get("main_navigation", "🏠 Home")
@@ -6915,7 +7116,7 @@ with st.sidebar:
     st.markdown("---")
     page = st.radio(
         "NAVIGATION",
-        ["🏠 Home", "📊 Dashboard", "✅ Action Center", "🎙️ Voice Assistant", "💬 Notice Chat", "✨ Analyzer", "📘 How it works", "ℹ️ About"],
+        ["🏠 Home", "👤 Student Login", "📊 Dashboard", "✅ Action Center", "🎙️ Voice Assistant", "💬 Notice Chat", "✨ Analyzer", "📘 How it works", "ℹ️ About"],
         key="main_navigation",
         on_change=_sync_sidebar_navigation
     )
@@ -6932,7 +7133,7 @@ with st.sidebar:
 # with the sidebar, so every existing route and feature remains available.
 st.radio(
     "Mobile navigation",
-    ["🏠 Home", "📊 Dashboard", "✅ Action Center", "🎙️ Voice Assistant", "💬 Notice Chat", "✨ Analyzer", "📘 How it works", "ℹ️ About"],
+    ["🏠 Home", "👤 Student Login", "📊 Dashboard", "✅ Action Center", "🎙️ Voice Assistant", "💬 Notice Chat", "✨ Analyzer", "📘 How it works", "ℹ️ About"],
     key="mobile_navigation",
     horizontal=True,
     label_visibility="collapsed",
@@ -7127,8 +7328,12 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
+# ---------- STUDENT LOGIN ----------
+if page == "👤 Student Login":
+    render_student_login()
+
 # ---------- HOME ----------
-if page == "🏠 Home":
+elif page == "🏠 Home":
     robot_image_url = ROBOT_IMAGE_URL
     st.markdown(f"""
     <div class="hero hero-ultimate">
@@ -8390,238 +8595,262 @@ if page == "🏠 Home":
 
 # ---------- STUDENT COMMAND DASHBOARD ----------
 elif page == "📊 Dashboard":
-    st.markdown("""
-    <div class="page-heading">
-      <div class="eyebrow">STUDENT COMMAND DASHBOARD</div>
-      <h1>Your notices. One place.</h1>
-      <p>Review this session's analysis history, saved notices, important dates and personal deadline reminders.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    records = st.session_state.get("notice_history", [])
-    saved_records = [item for item in records if item.get("saved")]
-    all_events = get_all_date_events()
-    today = date.today()
-    upcoming_events = []
-    for event in all_events:
-        try:
-            event_date = date.fromisoformat(event["date"])
-            if event_date >= today:
-                upcoming_events.append((event_date, event))
-        except (ValueError, TypeError):
-            continue
-    upcoming_events.sort(key=lambda pair: pair[0])
-
-    metric_columns = st.columns(4)
-    metric_data = [
-        ("ANALYZED", str(len(records)), "📄"),
-        ("SAVED", str(len(saved_records)), "★"),
-        ("DATES FOUND", str(len(all_events)), "◷"),
-        ("UPCOMING", str(len(upcoming_events)), "✦")
-    ]
-    for column, (label, value, icon) in zip(metric_columns, metric_data):
-        with column:
+    if not st.session_state.get("student_user"):
+        st.markdown("""
+        <div class="student-auth-shell">
+          <div class="student-auth-kicker">STUDENT DASHBOARD / SIGN IN REQUIRED</div>
+          <div class="student-auth-title">Your personal dashboard is one step away.</div>
+          <div class="student-auth-copy">Sign in or create a student profile to open your notice workspace.</div>
+        </div>
+        """, unsafe_allow_html=True)
+        render_student_login()
+    else:
+        student_user = st.session_state["student_user"]
+        profile_col, signout_col = st.columns([0.82, 0.18], vertical_alignment="center")
+        with profile_col:
             st.markdown(
-                f'<div class="metric"><span class="metric-icon">{icon}</span>'
-                f'<div class="metric-label">{label}</div>'
-                f'<div class="metric-value">{value}</div></div>',
+                f'<div class="student-profile-banner"><div class="kicker">STUDENT PORTAL / PERSONAL DASHBOARD</div>'
+                f'<div class="name">Welcome back, {html_escape(student_user.get("name", "Student"))}!</div>'
+                f'<div class="meta">{html_escape(student_user.get("course", ""))} · {html_escape(student_user.get("year", ""))} · '
+                f'{html_escape(student_user.get("college", ""))}</div></div>',
                 unsafe_allow_html=True
             )
+        with signout_col:
+            if st.button("↪ Sign out", key="student_dashboard_signout", use_container_width=True):
+                st.session_state.pop("student_user", None)
+                st.session_state["navigation_redirect"] = "🏠 Home"
+                st.rerun()
 
-    overview_tab, saved_tab, calendar_tab, history_tab = st.tabs([
-        "📌 Overview", "⭐ Saved notices", "📅 Calendar", "🗂️ History"
-    ])
+        st.markdown("""
+        <div class="page-heading">
+          <div class="eyebrow">STUDENT COMMAND DASHBOARD</div>
+          <h1>Your notices. One place.</h1>
+          <p>Review this session's analysis history, saved notices, important dates and personal deadline reminders.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-    with overview_tab:
-        overview_left, overview_right = st.columns([1.05, 0.95], gap="large")
-        with overview_left:
-            st.markdown('<div class="home-section-title">Upcoming dates</div>', unsafe_allow_html=True)
-            st.markdown('<div class="home-section-subtitle">Dates recognized in your notices plus reminders you add yourself.</div>', unsafe_allow_html=True)
-            if not upcoming_events:
-                st.info("No upcoming dates yet. Analyze a notice or add a reminder in the Calendar tab.")
-            else:
-                for event_date, event in upcoming_events[:6]:
-                    remaining = (event_date - today).days
-                    if remaining == 0:
-                        countdown = "TODAY"
-                        class_name = "today"
-                    elif remaining == 1:
-                        countdown = "1 DAY LEFT"
-                        class_name = "soon"
-                    else:
-                        countdown = f"{remaining} DAYS LEFT"
-                        class_name = "soon" if remaining <= 7 else "normal"
-                    st.markdown(
-                        f'<div class="deadline-row">'
-                        f'<div class="deadline-date">{event_date.strftime("%d")}<small>{event_date.strftime("%b").upper()}</small></div>'
-                        f'<div class="deadline-detail"><b>{html_escape(event["label"])}</b>'
-                        f'<small>{html_escape(event["kind"])} · {html_escape(event["source"])}</small></div>'
-                        f'<span class="deadline-pill {class_name}">{countdown}</span>'
-                        f'</div>',
-                        unsafe_allow_html=True
-                    )
-        with overview_right:
-            st.markdown("""
-            <div class="workspace-card">
-              <div class="workspace-kicker">Quick actions</div>
-              <div class="workspace-title">Keep moving forward</div>
-              <div class="workspace-list">
-                <div><span>✦</span><span><b>Analyze a new notice</b><br>Extract the important information from a fresh notice.</span></div>
-                <div><span>★</span><span><b>Save important notices</b><br>Bookmark them in the Saved notices tab.</span></div>
-                <div><span>◷</span><span><b>Add a personal reminder</b><br>Track a date even when the notice wording is unclear.</span></div>
-              </div>
-            </div>
-            """, unsafe_allow_html=True)
-            st.button(
-                "✨ Analyze a new notice",
-                key="dashboard_open_analyzer",
-                use_container_width=True,
-                on_click=go_to_analyzer
-            )
-            if records:
-                export_data = json.dumps(records, ensure_ascii=False, indent=2)
-                st.download_button(
-                    "⬇️ Export session history (JSON)",
-                    data=export_data,
-                    file_name="noticebuddy_session_history.json",
-                    mime="application/json",
-                    key="export_notice_history",
-                    use_container_width=True
-                )
-        st.button("✅ Open Action Center", key="dashboard_open_action_center", on_click=go_to_action_center, use_container_width=True)
-    st.caption("Privacy note: history and saved notices are held only in this active app session. They are not stored in a permanent database and may be cleared when the session ends.")
+        records = st.session_state.get("notice_history", [])
+        saved_records = [item for item in records if item.get("saved")]
+        all_events = get_all_date_events()
+        today = date.today()
+        upcoming_events = []
+        for event in all_events:
+            try:
+                event_date = date.fromisoformat(event["date"])
+                if event_date >= today:
+                    upcoming_events.append((event_date, event))
+            except (ValueError, TypeError):
+                continue
+        upcoming_events.sort(key=lambda pair: pair[0])
 
-    with saved_tab:
-        st.markdown('<div class="home-section-title">Your saved notices</div>', unsafe_allow_html=True)
-        if not saved_records:
-            st.info("No saved notices yet. Analyze a notice, then choose ☆ Save notice to bookmark it here.")
-        for record in saved_records:
-            with st.expander(f"⭐ {record['title']}", expanded=False):
-                st.caption(f"Analyzed {record['analyzed_at']} · {len(record.get('dates', []))} date(s) detected")
-                st.markdown(record.get("explanation", "No explanation stored."))
-                button_col, delete_col = st.columns(2)
-                with button_col:
-                    st.button(
-                        "★ Unsave",
-                        key=f"unsave-saved-{record['id']}",
-                        on_click=toggle_saved_notice,
-                        args=(record["id"],),
-                        use_container_width=True
-                    )
-                with delete_col:
-                    st.button(
-                        "🗑️ Delete",
-                        key=f"delete-saved-{record['id']}",
-                        on_click=delete_notice_record,
-                        args=(record["id"],),
-                        use_container_width=True
-                    )
-
-    with calendar_tab:
-        st.markdown('<div class="home-section-title">Deadline calendar</div>', unsafe_allow_html=True)
-        st.markdown('<div class="home-section-subtitle">Full dates are detected from notice text. Add a manual reminder whenever you need one.</div>', unsafe_allow_html=True)
-        with st.form("manual_deadline_form", clear_on_submit=True):
-            reminder_title = st.text_input("Reminder title", placeholder="e.g., Submit scholarship documents")
-            reminder_date = st.date_input("Reminder date", value=date.today() + timedelta(days=7))
-            reminder_note = st.text_input("Optional note", placeholder="e.g., Bring the original documents")
-            reminder_submitted = st.form_submit_button("＋ Add reminder", use_container_width=True)
-        if reminder_submitted:
-            if not reminder_title.strip():
-                st.warning("Enter a title for the reminder.")
-            else:
-                st.session_state.setdefault("manual_deadlines", []).append({
-                    "id": uuid.uuid4().hex[:12],
-                    "date": reminder_date.isoformat(),
-                    "label": reminder_title.strip(),
-                    "note": reminder_note.strip() or "Personal reminder",
-                    "kind": "Manual reminder"
-                })
-                st.success("Reminder added to this session's calendar.")
-
-        chosen_date = st.date_input("Choose month to display", value=date.today(), key="calendar_month")
-        year, month = chosen_date.year, chosen_date.month
-        month_label = date(year, month, 1).strftime("%B %Y")
-        st.markdown(f'<div class="calendar-title">{month_label}</div>', unsafe_allow_html=True)
-        events = get_all_date_events()
-        events_by_date = {}
-        for event in events:
-            events_by_date.setdefault(event["date"], []).append(event)
-
-        weekday_columns = st.columns(7, gap="small")
-        for column, weekday in zip(weekday_columns, ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]):
+        metric_columns = st.columns(4)
+        metric_data = [
+            ("ANALYZED", str(len(records)), "📄"),
+            ("SAVED", str(len(saved_records)), "★"),
+            ("DATES FOUND", str(len(all_events)), "◷"),
+            ("UPCOMING", str(len(upcoming_events)), "✦")
+        ]
+        for column, (label, value, icon) in zip(metric_columns, metric_data):
             with column:
-                st.markdown(f'<div class="calendar-weekday">{weekday}</div>', unsafe_allow_html=True)
-        for week in calendar_module.monthcalendar(year, month):
-            week_columns = st.columns(7, gap="small")
-            for column, day_number in zip(week_columns, week):
-                with column:
-                    if not day_number:
-                        st.markdown('<div class="calendar-cell empty"></div>', unsafe_allow_html=True)
-                    else:
-                        iso_date = date(year, month, day_number).isoformat()
-                        day_events = events_by_date.get(iso_date, [])
-                        cell_class = "calendar-cell has-events" if day_events else "calendar-cell"
-                        event_badge = f'<span>{len(day_events)} date(s)</span>' if day_events else '<span>&nbsp;</span>'
+                st.markdown(
+                    f'<div class="metric"><span class="metric-icon">{icon}</span>'
+                    f'<div class="metric-label">{label}</div>'
+                    f'<div class="metric-value">{value}</div></div>',
+                    unsafe_allow_html=True
+                )
+
+        overview_tab, saved_tab, calendar_tab, history_tab = st.tabs([
+            "📌 Overview", "⭐ Saved notices", "📅 Calendar", "🗂️ History"
+        ])
+
+        with overview_tab:
+            overview_left, overview_right = st.columns([1.05, 0.95], gap="large")
+            with overview_left:
+                st.markdown('<div class="home-section-title">Upcoming dates</div>', unsafe_allow_html=True)
+                st.markdown('<div class="home-section-subtitle">Dates recognized in your notices plus reminders you add yourself.</div>', unsafe_allow_html=True)
+                if not upcoming_events:
+                    st.info("No upcoming dates yet. Analyze a notice or add a reminder in the Calendar tab.")
+                else:
+                    for event_date, event in upcoming_events[:6]:
+                        remaining = (event_date - today).days
+                        if remaining == 0:
+                            countdown = "TODAY"
+                            class_name = "today"
+                        elif remaining == 1:
+                            countdown = "1 DAY LEFT"
+                            class_name = "soon"
+                        else:
+                            countdown = f"{remaining} DAYS LEFT"
+                            class_name = "soon" if remaining <= 7 else "normal"
                         st.markdown(
-                            f'<div class="{cell_class}"><strong>{day_number}</strong>{event_badge}</div>',
+                            f'<div class="deadline-row">'
+                            f'<div class="deadline-date">{event_date.strftime("%d")}<small>{event_date.strftime("%b").upper()}</small></div>'
+                            f'<div class="deadline-detail"><b>{html_escape(event["label"])}</b>'
+                            f'<small>{html_escape(event["kind"])} · {html_escape(event["source"])}</small></div>'
+                            f'<span class="deadline-pill {class_name}">{countdown}</span>'
+                            f'</div>',
                             unsafe_allow_html=True
                         )
-
-        month_events = [
-            item for item in events
-            if item["date"].startswith(f"{year:04d}-{month:02d}-")
-        ]
-        st.markdown('<div class="home-section-title">Dates in this month</div>', unsafe_allow_html=True)
-        if not month_events:
-            st.info("No dates in this month. Dates are only added when a full date is recognized in a notice or you add a reminder.")
-        for event in month_events:
-            date_value = date.fromisoformat(event["date"])
-            delta = (date_value - today).days
-            if delta < 0:
-                countdown = f"{abs(delta)} day(s) ago"
-            elif delta == 0:
-                countdown = "Today"
-            elif delta == 1:
-                countdown = "Tomorrow"
-            else:
-                countdown = f"In {delta} days"
-            st.markdown(
-                f'<div class="deadline-row">'
-                f'<div class="deadline-date">{date_value.strftime("%d")}<small>{date_value.strftime("%b").upper()}</small></div>'
-                f'<div class="deadline-detail"><b>{html_escape(event["label"])}</b>'
-                f'<small>{html_escape(event["kind"])} · {html_escape(event["source"])}</small></div>'
-                f'<span class="deadline-pill normal">{countdown}</span></div>',
-                unsafe_allow_html=True
-            )
-        st.caption("Calendar reminders are local to this active session. Check the original notice before acting on a detected date.")
-
-    with history_tab:
-        st.markdown('<div class="home-section-title">Recent analyses</div>', unsafe_allow_html=True)
-        if not records:
-            st.info("Your analyzed notices will appear here.")
-        for record in records:
-            with st.expander(record["title"], expanded=False):
-                st.caption(f"Analyzed {record['analyzed_at']} · {'⭐ Saved' if record.get('saved') else 'Not saved'}")
-                st.markdown(record.get("explanation", "No explanation stored."))
-                action_col, delete_col = st.columns(2)
-                with action_col:
-                    st.button(
-                        "★ Unsave" if record.get("saved") else "☆ Save",
-                        key=f"toggle-history-{record['id']}",
-                        on_click=toggle_saved_notice,
-                        args=(record["id"],),
+            with overview_right:
+                st.markdown("""
+                <div class="workspace-card">
+                  <div class="workspace-kicker">Quick actions</div>
+                  <div class="workspace-title">Keep moving forward</div>
+                  <div class="workspace-list">
+                    <div><span>✦</span><span><b>Analyze a new notice</b><br>Extract the important information from a fresh notice.</span></div>
+                    <div><span>★</span><span><b>Save important notices</b><br>Bookmark them in the Saved notices tab.</span></div>
+                    <div><span>◷</span><span><b>Add a personal reminder</b><br>Track a date even when the notice wording is unclear.</span></div>
+                  </div>
+                </div>
+                """, unsafe_allow_html=True)
+                st.button(
+                    "✨ Analyze a new notice",
+                    key="dashboard_open_analyzer",
+                    use_container_width=True,
+                    on_click=go_to_analyzer
+                )
+                if records:
+                    export_data = json.dumps(records, ensure_ascii=False, indent=2)
+                    st.download_button(
+                        "⬇️ Export session history (JSON)",
+                        data=export_data,
+                        file_name="noticebuddy_session_history.json",
+                        mime="application/json",
+                        key="export_notice_history",
                         use_container_width=True
                     )
-                with delete_col:
-                    st.button(
-                        "🗑️ Delete record",
-                        key=f"delete-history-{record['id']}",
-                        on_click=delete_notice_record,
-                        args=(record["id"],),
-                        use_container_width=True
-                    )
+            st.button("✅ Open Action Center", key="dashboard_open_action_center", on_click=go_to_action_center, use_container_width=True)
+        st.caption("Privacy note: history and saved notices are held only in this active app session. They are not stored in a permanent database and may be cleared when the session ends.")
 
+        with saved_tab:
+            st.markdown('<div class="home-section-title">Your saved notices</div>', unsafe_allow_html=True)
+            if not saved_records:
+                st.info("No saved notices yet. Analyze a notice, then choose ☆ Save notice to bookmark it here.")
+            for record in saved_records:
+                with st.expander(f"⭐ {record['title']}", expanded=False):
+                    st.caption(f"Analyzed {record['analyzed_at']} · {len(record.get('dates', []))} date(s) detected")
+                    st.markdown(record.get("explanation", "No explanation stored."))
+                    button_col, delete_col = st.columns(2)
+                    with button_col:
+                        st.button(
+                            "★ Unsave",
+                            key=f"unsave-saved-{record['id']}",
+                            on_click=toggle_saved_notice,
+                            args=(record["id"],),
+                            use_container_width=True
+                        )
+                    with delete_col:
+                        st.button(
+                            "🗑️ Delete",
+                            key=f"delete-saved-{record['id']}",
+                            on_click=delete_notice_record,
+                            args=(record["id"],),
+                            use_container_width=True
+                        )
 
+        with calendar_tab:
+            st.markdown('<div class="home-section-title">Deadline calendar</div>', unsafe_allow_html=True)
+            st.markdown('<div class="home-section-subtitle">Full dates are detected from notice text. Add a manual reminder whenever you need one.</div>', unsafe_allow_html=True)
+            with st.form("manual_deadline_form", clear_on_submit=True):
+                reminder_title = st.text_input("Reminder title", placeholder="e.g., Submit scholarship documents")
+                reminder_date = st.date_input("Reminder date", value=date.today() + timedelta(days=7))
+                reminder_note = st.text_input("Optional note", placeholder="e.g., Bring the original documents")
+                reminder_submitted = st.form_submit_button("＋ Add reminder", use_container_width=True)
+            if reminder_submitted:
+                if not reminder_title.strip():
+                    st.warning("Enter a title for the reminder.")
+                else:
+                    st.session_state.setdefault("manual_deadlines", []).append({
+                        "id": uuid.uuid4().hex[:12],
+                        "date": reminder_date.isoformat(),
+                        "label": reminder_title.strip(),
+                        "note": reminder_note.strip() or "Personal reminder",
+                        "kind": "Manual reminder"
+                    })
+                    st.success("Reminder added to this session's calendar.")
+
+            chosen_date = st.date_input("Choose month to display", value=date.today(), key="calendar_month")
+            year, month = chosen_date.year, chosen_date.month
+            month_label = date(year, month, 1).strftime("%B %Y")
+            st.markdown(f'<div class="calendar-title">{month_label}</div>', unsafe_allow_html=True)
+            events = get_all_date_events()
+            events_by_date = {}
+            for event in events:
+                events_by_date.setdefault(event["date"], []).append(event)
+
+            weekday_columns = st.columns(7, gap="small")
+            for column, weekday in zip(weekday_columns, ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]):
+                with column:
+                    st.markdown(f'<div class="calendar-weekday">{weekday}</div>', unsafe_allow_html=True)
+            for week in calendar_module.monthcalendar(year, month):
+                week_columns = st.columns(7, gap="small")
+                for column, day_number in zip(week_columns, week):
+                    with column:
+                        if not day_number:
+                            st.markdown('<div class="calendar-cell empty"></div>', unsafe_allow_html=True)
+                        else:
+                            iso_date = date(year, month, day_number).isoformat()
+                            day_events = events_by_date.get(iso_date, [])
+                            cell_class = "calendar-cell has-events" if day_events else "calendar-cell"
+                            event_badge = f'<span>{len(day_events)} date(s)</span>' if day_events else '<span>&nbsp;</span>'
+                            st.markdown(
+                                f'<div class="{cell_class}"><strong>{day_number}</strong>{event_badge}</div>',
+                                unsafe_allow_html=True
+                            )
+
+            month_events = [
+                item for item in events
+                if item["date"].startswith(f"{year:04d}-{month:02d}-")
+            ]
+            st.markdown('<div class="home-section-title">Dates in this month</div>', unsafe_allow_html=True)
+            if not month_events:
+                st.info("No dates in this month. Dates are only added when a full date is recognized in a notice or you add a reminder.")
+            for event in month_events:
+                date_value = date.fromisoformat(event["date"])
+                delta = (date_value - today).days
+                if delta < 0:
+                    countdown = f"{abs(delta)} day(s) ago"
+                elif delta == 0:
+                    countdown = "Today"
+                elif delta == 1:
+                    countdown = "Tomorrow"
+                else:
+                    countdown = f"In {delta} days"
+                st.markdown(
+                    f'<div class="deadline-row">'
+                    f'<div class="deadline-date">{date_value.strftime("%d")}<small>{date_value.strftime("%b").upper()}</small></div>'
+                    f'<div class="deadline-detail"><b>{html_escape(event["label"])}</b>'
+                    f'<small>{html_escape(event["kind"])} · {html_escape(event["source"])}</small></div>'
+                    f'<span class="deadline-pill normal">{countdown}</span></div>',
+                    unsafe_allow_html=True
+                )
+            st.caption("Calendar reminders are local to this active session. Check the original notice before acting on a detected date.")
+
+        with history_tab:
+            st.markdown('<div class="home-section-title">Recent analyses</div>', unsafe_allow_html=True)
+            if not records:
+                st.info("Your analyzed notices will appear here.")
+            for record in records:
+                with st.expander(record["title"], expanded=False):
+                    st.caption(f"Analyzed {record['analyzed_at']} · {'⭐ Saved' if record.get('saved') else 'Not saved'}")
+                    st.markdown(record.get("explanation", "No explanation stored."))
+                    action_col, delete_col = st.columns(2)
+                    with action_col:
+                        st.button(
+                            "★ Unsave" if record.get("saved") else "☆ Save",
+                            key=f"toggle-history-{record['id']}",
+                            on_click=toggle_saved_notice,
+                            args=(record["id"],),
+                            use_container_width=True
+                        )
+                    with delete_col:
+                        st.button(
+                            "🗑️ Delete record",
+                            key=f"delete-history-{record['id']}",
+                            on_click=delete_notice_record,
+                            args=(record["id"],),
+                            use_container_width=True
+                        )
 
 # ---------- NOTICEBUDDY ACTION CENTER ----------
 elif page == "✅ Action Center":
