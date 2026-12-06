@@ -6375,37 +6375,41 @@ def get_reader():
 
 
 # ---------- AI ----------
-def generate_notice_response(client, prompt):
-    """Try several currently documented Gemini text models if one is overloaded."""
+def generate_notice_response(client, prompt, max_output_tokens=900):
+    """Use a low-latency model first and keep generated answers compact."""
     model_order = [
-        "gemini-3.8-flash",
-        "gemini-3.6-flash",
         "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
     ]
     failures = []
+    started_at = time.perf_counter()
+    generation_config = types.GenerateContentConfig(
+        temperature=0.2,
+        max_output_tokens=max_output_tokens,
+    )
 
-    for index, model_name in enumerate(model_order):
+    for model_name in model_order:
         try:
             response = client.models.generate_content(
                 model=model_name,
-                contents=prompt
+                contents=prompt,
+                config=generation_config,
             )
             response_text = getattr(response, "text", None)
             if response_text and response_text.strip():
                 st.session_state["last_ai_model"] = model_name
-                return response_text
+                st.session_state["last_ai_seconds"] = round(time.perf_counter() - started_at, 1)
+                return response_text.strip()
             failures.append(f"{model_name}: empty response")
         except Exception as exc:
-            failures.append(f"{model_name}: {str(exc)[:220]}")
-            # A short pause can help with transient service overloads.
-            if index < len(model_order) - 1:
-                time.sleep(0.8)
+            failures.append(f"{model_name}: {str(exc)[:180]}")
+            # Fail over immediately; do not add artificial sleep between models.
 
+    st.session_state["last_ai_seconds"] = round(time.perf_counter() - started_at, 1)
     failure_summary = " | ".join(failures)
     raise RuntimeError(
-        "Google AI could not answer with any configured model. "
-        "If errors are 503/UNAVAILABLE or 500/INTERNAL, the provider may be "
-        "temporarily overloaded; if errors are 401/403, check the API key/access. "
+        "Google AI could not answer with the fast model or fallback. "
+        "The provider may be temporarily overloaded; for 401/403 errors, check API key access. "
         "Attempts: " + failure_summary
     )
 
@@ -6551,10 +6555,14 @@ Use these sections:
 ## ✅ What To Do Next
 ## ⚠️ Important Notes
 
+Keep the brief concise and quick to scan: use up to 6 high-value bullets per section,
+combine related details, and aim for 600–800 words total. Preserve explicit dates,
+amounts, eligibility rules and required documents. Do not repeat long paragraphs.
+
 NOTICE:
 {text}
 """
-    response_text = generate_notice_response(client, prompt)
+    response_text = generate_notice_response(client, prompt, max_output_tokens=1800)
     return response_text or "No explanation was returned."
 
 
@@ -9799,14 +9807,27 @@ elif page == "✨ Analyzer":
             with st.expander("View extracted notice text"):
                 st.write(text)
 
+            # Show a fast, source-only preview immediately instead of leaving the screen blank.
+            quick_preview_slot = st.empty()
+            quick_explanation = build_offline_explanation(text, language)
+            quick_dates = extract_notice_dates(text)
+            with quick_preview_slot.container():
+                st.markdown('<div class="home-section-title">⚡ Instant notice scan</div>', unsafe_allow_html=True)
+                st.caption(
+                    f"Quick scan ready · {len(text.split()):,} words checked · "
+                    f"{len(quick_dates)} explicit date(s) spotted. AI is preparing the detailed brief."
+                )
+                render_explanation_cards(quick_explanation)
+
             st.markdown('<div class="home-section-title">03 / AI analysis</div>', unsafe_allow_html=True)
             activity_slot = st.empty()
             try:
-                with st.spinner("🧠 AI is analyzing your notice..."):
+                with st.spinner("🧠 Creating your concise AI brief..."):
                     activity_slot.markdown(AI_ACTIVITY_HTML, unsafe_allow_html=True)
                     explanation = explain_notice(text, language)
 
             except Exception as e:
+                quick_preview_slot.empty()
                 activity_slot.markdown(
                     build_mascot_status_html(
                         "error",
@@ -9823,6 +9844,7 @@ elif page == "✨ Analyzer":
                 render_saved_analysis(record)
 
             else:
+                quick_preview_slot.empty()
                 if explanation == "No explanation was returned.":
                     activity_slot.markdown(
                         build_mascot_status_html(
@@ -9844,7 +9866,11 @@ elif page == "✨ Analyzer":
                 record = add_analysis_record(text, explanation, language)
                 used_model = st.session_state.get("last_ai_model")
                 if used_model:
-                    st.caption(f"Answered by {used_model}")
+                    elapsed = st.session_state.get("last_ai_seconds")
+                    if elapsed is not None:
+                        st.caption(f"Answered by {used_model} · {elapsed:.1f}s")
+                    else:
+                        st.caption(f"Answered by {used_model}")
                 if _current_student_email():
                     st.success("Notice analyzed and saved to your student account database. Use ☆ Save notice to bookmark it.")
                 else:
