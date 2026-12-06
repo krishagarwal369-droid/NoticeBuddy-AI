@@ -9936,13 +9936,11 @@ elif page == "ℹ️ About":
       <article class="home-feature-card"><div class="feature-icon">🎓</div><h3>Student-first design</h3><p>Highlights summaries, dates, eligibility, documents and next steps.</p></article>
     </div>
     <div class="workspace-card">
-      <div class="workspace-kicker">Project team</div>
-      <div class="workspace-title">Built by Kushagra Agarwal, Kartik Sharma and Kanishk Shakya</div>
+      <div class="workspace-kicker">Project creator</div>
+      <div class="workspace-title">Built by Kushagra Agarwal</div>
       <div class="workspace-copy">Contact: krishagarwal369@gmail.com · +91 79063 87966 · 7060414455</div>
       <div class="workspace-list">
         <div><span>↗</span><span><a href="https://github.com/krishagarwal369-droid" target="_blank" rel="noopener noreferrer">Kushagra / GitHub</a></span></div>
-        <div><span>↗</span><span><a href="https://github.com/kartik45cloud" target="_blank" rel="noopener noreferrer">Kartik / GitHub</a></span></div>
-        <div><span>↗</span><span><a href="https://github.com/Kanishk095" target="_blank" rel="noopener noreferrer">Kanishk / GitHub</a></span></div>
       </div>
     </div>
     """, unsafe_allow_html=True)
@@ -9964,7 +9962,7 @@ st.markdown("""
       <div class="footer-maker">✦ Built by Kushagra Agarwal</div>
     </div>
     <div>
-      <div class="footer-tagline"><strong>TEAM & CONTACT</strong></div>
+      <div class="footer-tagline"><strong>CONTACT</strong></div>
       <div class="footer-links">
         <a class="footer-link-pill" href="mailto:krishagarwal369@gmail.com">✉ Team email</a>
         <a class="footer-link-pill" href="tel:+917906387966">☎ +91 79063 87966</a>
@@ -9973,13 +9971,9 @@ st.markdown("""
     </div>
   </div>
   <div class="footer-team">
-    <span><strong>Team</strong> · Kushagra Agarwal · Kartik Sharma · Kanishk Shakya</span>
+    <span><strong>Creator</strong> · Kushagra Agarwal</span>
     <span>
       <a href="https://github.com/krishagarwal369-droid" target="_blank" rel="noopener noreferrer">GitHub</a>
-      &nbsp;·&nbsp;
-      <a href="https://github.com/kartik45cloud" target="_blank" rel="noopener noreferrer">Kartik</a>
-      &nbsp;·&nbsp;
-      <a href="https://github.com/Kanishk095" target="_blank" rel="noopener noreferrer">Kanishk</a>
     </span>
   </div>
   <div class="footer-legal">NoticeBuddy AI supports understanding, not official decision-making. Always confirm deadlines and requirements against the original official notice.</div>
