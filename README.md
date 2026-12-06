@@ -63,14 +63,12 @@ This shared demo credential is for demonstrations only. Replace or disable it be
 - No external research dataset is claimed.
 
 ## Contact
-- Team email: krishagarwal369@gmail.com
+- Project email: krishagarwal369@gmail.com
 - Phone: 7060414455
 - Phone: +91 79063 87966
 
-## Team GitHub Profiles
-- https://github.com/kartik45cloud
+## Creator GitHub Profile
 - https://github.com/krishagarwal369-droid
-- https://github.com/Kanishk095
 
 ## Note
 Please verify information against the original official notice before acting on it.
