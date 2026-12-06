@@ -9817,7 +9817,7 @@ elif page == "✨ Analyzer":
                     f"Quick scan ready · {len(text.split()):,} words checked · "
                     f"{len(quick_dates)} explicit date(s) spotted. AI is preparing the detailed brief."
                 )
-                render_explanation_cards(quick_explanation)
+                st.markdown(quick_explanation)
 
             st.markdown('<div class="home-section-title">03 / AI analysis</div>', unsafe_allow_html=True)
             activity_slot = st.empty()
