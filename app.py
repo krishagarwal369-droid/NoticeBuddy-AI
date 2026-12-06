@@ -7211,6 +7211,229 @@ def _sync_sidebar_navigation():
     st.session_state["mobile_navigation"] = st.session_state.get("main_navigation", "🏠 Home")
 
 
+
+# ---------- FIRST-OPEN CINEMATIC INTRO ----------
+# Show the animated welcome screen once per Streamlit browser session.
+st.session_state.setdefault("intro_seen", False)
+if not st.session_state["intro_seen"]:
+    st.markdown("""
+    <style>
+    .nb-intro-shell {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        width: 100%;
+        min-height: 555px;
+        padding: clamp(22px, 4vw, 48px);
+        border: 1px solid rgba(122, 145, 255, .42);
+        border-radius: 28px;
+        background:
+          radial-gradient(ellipse at 78% 34%, rgba(96, 92, 255, .22), transparent 34%),
+          radial-gradient(ellipse at 18% 88%, rgba(0, 205, 255, .13), transparent 35%),
+          linear-gradient(130deg, #0a1027 0%, #111a3c 48%, #0b1e36 100%);
+        box-shadow: 0 28px 80px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.07);
+        color: #f3f6ff;
+    }
+    .nb-intro-shell::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        opacity: .28;
+        background-image:
+          linear-gradient(rgba(116,145,255,.12) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(116,145,255,.12) 1px, transparent 1px);
+        background-size: 34px 34px;
+        mask-image: linear-gradient(110deg, #000, transparent 92%);
+        animation: nbIntroGrid 18s linear infinite;
+    }
+    .nb-intro-shell::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        width: 420px;
+        height: 420px;
+        top: -230px;
+        right: -140px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(117,90,255,.24), transparent 68%);
+        filter: blur(12px);
+        animation: nbIntroGlow 7s ease-in-out infinite alternate;
+    }
+    .nb-intro-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.05fr) minmax(270px, .95fr);
+        align-items: center;
+        gap: clamp(12px, 3vw, 35px);
+        min-height: 430px;
+    }
+    .nb-intro-copy { position: relative; z-index: 2; animation: nbIntroRise .8s cubic-bezier(.2,.75,.2,1) both; }
+    .nb-intro-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 12px;
+        border: 1px solid rgba(114,224,255,.30);
+        border-radius: 999px;
+        background: rgba(19,92,139,.16);
+        color: #a4eaff;
+        font: 800 9px/1.2 Inter, sans-serif;
+        letter-spacing: 1.8px;
+        text-transform: uppercase;
+    }
+    .nb-intro-kicker i {
+        width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%;
+        background: #6affd7; box-shadow: 0 0 12px #6affd7;
+        animation: nbIntroPulse 1.5s ease-in-out infinite;
+    }
+    .nb-intro-brand { display:flex; align-items:center; gap:12px; margin:25px 0 20px; }
+    .nb-intro-logo {
+        width:48px; height:48px; flex:0 0 48px; display:grid; place-items:center;
+        border:1px solid rgba(188,181,255,.65); border-radius:15px;
+        background:linear-gradient(145deg,#815bff,#178fef);
+        box-shadow:0 0 25px rgba(113,92,255,.42), inset 0 1px 0 rgba(255,255,255,.35);
+        color:white; font:900 17px/1 Inter,sans-serif;
+    }
+    .nb-intro-brand strong { display:block; color:#f4f6ff; font:800 18px/1.1 Inter,sans-serif; letter-spacing:-.6px; }
+    .nb-intro-brand strong span { color:#76e8ff; }
+    .nb-intro-brand small { display:block; margin-top:5px; color:#94a9d3; font:700 8px/1.2 Inter,sans-serif; letter-spacing:2px; }
+    .nb-intro-title {
+        max-width: 620px;
+        margin: 0;
+        color:#f6f7ff;
+        font:900 clamp(38px,5.1vw,64px)/.99 Inter,sans-serif;
+        letter-spacing:-.065em;
+    }
+    .nb-intro-title em {
+        color:transparent;
+        font-style:normal;
+        background:linear-gradient(95deg,#b8a4ff,#78e7ff 70%,#b7ffeb);
+        -webkit-background-clip:text; background-clip:text;
+    }
+    .nb-intro-desc { max-width:500px; margin:20px 0 0; color:#adbfdf; font:400 14px/1.75 Inter,sans-serif; }
+    .nb-intro-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:24px; }
+    .nb-intro-chips span {
+        padding:8px 11px; border:1px solid rgba(129,151,226,.24); border-radius:999px;
+        background:rgba(255,255,255,.035); color:#d9e5ff; font:700 9px/1.2 Inter,sans-serif;
+    }
+    .nb-intro-stage {
+        position:relative; display:grid; place-items:center; min-height:390px;
+        animation:nbIntroRise .95s .12s cubic-bezier(.2,.75,.2,1) both;
+    }
+    .nb-intro-orbit {
+        position:absolute; width:min(100%,360px); aspect-ratio:1; border-radius:50%;
+        border:1px solid rgba(100,207,255,.27);
+        box-shadow:0 0 45px rgba(48,151,255,.08), inset 0 0 38px rgba(86,122,255,.07);
+        animation:nbIntroOrbit 19s linear infinite;
+    }
+    .nb-intro-orbit::before,.nb-intro-orbit::after {
+        content:""; position:absolute; inset:12%; border:1px dashed rgba(143,124,255,.36);
+        border-radius:50%; transform:rotateX(65deg) rotateZ(20deg);
+    }
+    .nb-intro-orbit::after { inset:23%; border-style:solid; border-color:rgba(91,223,255,.22); transform:rotateY(66deg) rotateZ(-24deg); }
+    .nb-intro-orbit-two {
+        position:absolute; width:min(82%,295px); aspect-ratio:1; border-radius:50%;
+        border:1px solid rgba(159,128,255,.25); transform:rotateX(66deg) rotateZ(-28deg);
+        box-shadow:0 0 24px rgba(120,91,255,.12); animation:nbIntroOrbitReverse 13s linear infinite;
+    }
+    .nb-intro-robot {
+        position:relative; z-index:2; display:grid; place-items:center;
+        width:min(82%,300px); aspect-ratio:1; border-radius:50%;
+        background:radial-gradient(circle,rgba(58,133,255,.20),rgba(87,66,208,.08) 54%,transparent 72%);
+        filter:drop-shadow(0 22px 42px rgba(0,0,0,.34));
+        animation:nbIntroFloat 4.2s ease-in-out infinite;
+    }
+    .nb-intro-robot img { display:block; width:100%; height:100%; object-fit:contain; }
+    .nb-intro-float-tag {
+        position:absolute; z-index:3; padding:9px 12px; border:1px solid rgba(129,174,255,.30);
+        border-radius:12px; background:rgba(8,19,43,.84); box-shadow:0 10px 26px rgba(0,0,0,.22);
+        color:#dceaff; font:800 8px/1.2 Inter,sans-serif; letter-spacing:1px;
+        backdrop-filter:blur(12px); animation:nbIntroTag 4.5s ease-in-out infinite;
+    }
+    .nb-intro-float-tag.left { left:0; top:24%; }
+    .nb-intro-float-tag.right { right:-2%; bottom:24%; animation-delay:-2.2s; }
+    .nb-intro-float-tag i { color:#77eadc; font-style:normal; margin-right:5px; }
+    .nb-intro-bottom {
+        display:flex; align-items:center; justify-content:space-between; gap:14px;
+        padding-top:20px; border-top:1px solid rgba(132,155,234,.18);
+        color:#8299c7; font:800 8px/1.4 Inter,sans-serif; letter-spacing:1.4px;
+    }
+    .nb-intro-bottom b { color:#aeeaff; font-weight:800; }
+    @keyframes nbIntroRise { from { opacity:0; transform:translateY(22px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes nbIntroFloat { 0%,100% { transform:translateY(0) rotate(-2deg); } 50% { transform:translateY(-13px) rotate(2deg); } }
+    @keyframes nbIntroOrbit { to { transform:rotate(360deg); } }
+    @keyframes nbIntroOrbitReverse { to { transform:rotateX(66deg) rotateZ(332deg); } }
+    @keyframes nbIntroGlow { from { transform:translate3d(0,0,0) scale(.9); } to { transform:translate3d(-55px,50px,0) scale(1.15); } }
+    @keyframes nbIntroGrid { to { background-position:34px 34px; } }
+    @keyframes nbIntroPulse { 50% { opacity:.35; transform:scale(.72); } }
+    @keyframes nbIntroTag { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px); } }
+    .st-key-nb_intro_enter { max-width:350px; margin:18px auto 0; }
+    .st-key-nb_intro_enter button {
+        min-height:54px !important; border-radius:15px !important;
+        border:1px solid rgba(154,190,255,.42) !important;
+        background:linear-gradient(105deg,#7755f7,#287ee9,#17a8bf) !important;
+        color:white !important; font-weight:900 !important; letter-spacing:.8px !important;
+        box-shadow:0 10px 30px rgba(76,90,235,.25), inset 0 1px 0 rgba(255,255,255,.22) !important;
+        transition:transform .2s ease,box-shadow .2s ease !important;
+    }
+    .st-key-nb_intro_enter button:hover { transform:translateY(-3px); box-shadow:0 16px 36px rgba(76,118,255,.36) !important; }
+    @media(max-width:760px) {
+        .nb-intro-shell { min-height:0; padding:22px 17px 18px; border-radius:22px; }
+        .nb-intro-grid { grid-template-columns:1fr; gap:0; min-height:0; }
+        .nb-intro-brand { margin:19px 0 17px; }
+        .nb-intro-title { font-size:clamp(39px,11vw,54px); }
+        .nb-intro-desc { margin-top:14px; font-size:13px; }
+        .nb-intro-chips { margin-top:17px; gap:6px; }
+        .nb-intro-chips span { font-size:8px; padding:7px 9px; }
+        .nb-intro-stage { min-height:250px; margin-top:4px; }
+        .nb-intro-orbit { width:min(76vw,260px); }
+        .nb-intro-orbit-two { width:min(64vw,220px); }
+        .nb-intro-robot { width:min(66vw,220px); }
+        .nb-intro-float-tag { padding:7px 9px; font-size:7px; }
+        .nb-intro-float-tag.left { left:1%; top:22%; }
+        .nb-intro-float-tag.right { right:0; bottom:17%; }
+        .nb-intro-bottom { font-size:7px; letter-spacing:.8px; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+        .nb-intro-shell::before,.nb-intro-shell::after,.nb-intro-kicker i,
+        .nb-intro-orbit,.nb-intro-orbit-two,.nb-intro-robot,.nb-intro-float-tag,
+        .nb-intro-copy,.nb-intro-stage { animation:none !important; transition:none !important; }
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    st.markdown(f"""
+    <section class="nb-intro-shell">
+      <div class="nb-intro-grid">
+        <div class="nb-intro-copy">
+          <div class="nb-intro-kicker"><i></i> Your personal notice intelligence</div>
+          <div class="nb-intro-brand">
+            <div class="nb-intro-logo">NB</div>
+            <div><strong>NoticeBuddy <span>AI</span></strong><small>READ · UNDERSTAND · ACT</small></div>
+          </div>
+          <h1 class="nb-intro-title">Turn every notice<br><em>into a clear plan.</em></h1>
+          <p class="nb-intro-desc">College circulars, scholarships, exams and deadlines—bring them together and see what matters, what is required and what to do next.</p>
+          <div class="nb-intro-chips">
+            <span>✦ AI EXPLAINER</span><span>◷ DEADLINE RADAR</span><span>✓ ACTION CHECKLIST</span>
+          </div>
+        </div>
+        <div class="nb-intro-stage">
+          <div class="nb-intro-orbit"></div><div class="nb-intro-orbit-two"></div>
+          <div class="nb-intro-robot"><img src="{html_escape(ROBOT_IMAGE_URL, quote=True)}" alt="NoticeBuddy AI robot mascot"></div>
+          <div class="nb-intro-float-tag left"><i>●</i> SYSTEM ONLINE</div>
+          <div class="nb-intro-float-tag right"><i>✦</i> READY TO HELP</div>
+        </div>
+      </div>
+      <div class="nb-intro-bottom"><span>NOTICE INTELLIGENCE SYSTEM</span><span><b>01</b> / WELCOME EXPERIENCE</span><span>BUILT BY KUSHAGRA</span></div>
+    </section>
+    """, unsafe_allow_html=True)
+    if st.button("🚀  ENTER NOTICEBUDDY", key="nb_intro_enter", type="primary", use_container_width=True):
+        st.session_state["intro_seen"] = True
+        st.rerun()
+    st.caption("Your workspace is ready. Tap once to enter.")
+    st.stop()
+
+
 pending_navigation = st.session_state.pop("navigation_redirect", None)
 if pending_navigation:
     st.session_state["main_navigation"] = pending_navigation
