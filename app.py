@@ -6376,19 +6376,35 @@ def get_reader():
 
 # ---------- AI ----------
 def generate_notice_response(client, prompt, max_output_tokens=900):
-    """Use a low-latency model first and keep generated answers compact."""
+    """Generate a concise answer with bounded retries and model failover."""
     model_order = [
         "gemini-3.5-flash-lite",
         "gemini-3.8-flash",
+        "gemini-4-hydrogen",
     ]
     failures = []
     started_at = time.perf_counter()
+
+    # Retry only transient API failures (timeouts, rate limits and server errors).
+    # Keep attempts and delays bounded so a student is not left waiting too long.
+    retry_options = types.HttpRetryOptions(
+        attempts=2,
+        initial_delay=1.0,
+        exp_base=2.0,
+        max_delay=3.0,
+        jitter=1.0,
+        http_status_codes=[408, 429, 500, 502, 503, 504],
+    )
     generation_config = types.GenerateContentConfig(
         temperature=0.2,
         max_output_tokens=max_output_tokens,
+        http_options=types.HttpOptions(
+            retry_options=retry_options,
+            timeout=45000,
+        ),
     )
 
-    for model_name in model_order:
+    for model_index, model_name in enumerate(model_order):
         try:
             response = client.models.generate_content(
                 model=model_name,
@@ -6403,14 +6419,16 @@ def generate_notice_response(client, prompt, max_output_tokens=900):
             failures.append(f"{model_name}: empty response")
         except Exception as exc:
             failures.append(f"{model_name}: {str(exc)[:180]}")
-            # Fail over immediately; do not add artificial sleep between models.
+            # Small jitter before switching model avoids synchronized retry spikes.
+            if model_index < len(model_order) - 1:
+                time.sleep(0.5 + secrets.randbelow(500) / 1000)
 
     st.session_state["last_ai_seconds"] = round(time.perf_counter() - started_at, 1)
     failure_summary = " | ".join(failures)
     raise RuntimeError(
-        "Google AI could not answer with the fast model or fallback. "
-        "The provider may be temporarily overloaded; for 401/403 errors, check API key access. "
-        "Attempts: " + failure_summary
+        "Google AI could not answer after bounded retries across the available fallback models. "
+        "The provider may be temporarily overloaded. For 401/403 errors, check API key access "
+        "and model availability. Attempts: " + failure_summary
     )
 
 
