@@ -6395,21 +6395,31 @@ def generate_notice_response(client, prompt, max_output_tokens=900):
         jitter=1.0,
         http_status_codes=[408, 429, 500, 502, 503, 504],
     )
-    generation_config = types.GenerateContentConfig(
-        temperature=0.2,
-        max_output_tokens=max_output_tokens,
-        http_options=types.HttpOptions(
-            retry_options=retry_options,
-            timeout=45000,
-        ),
+    retry_http_options = types.HttpOptions(
+        retry_options=retry_options,
+        timeout=30000,
     )
 
     for model_index, model_name in enumerate(model_order):
         try:
+            if model_name == "gemini-4-hydrogen":
+                # Hydrogen ignores temperature; LOW thinking keeps fallback latency down.
+                model_config = types.GenerateContentConfig(
+                    max_output_tokens=max_output_tokens,
+                    thinking_config=types.ThinkingConfig(thinking_level="LOW"),
+                    http_options=retry_http_options,
+                )
+            else:
+                model_config = types.GenerateContentConfig(
+                    temperature=0.2,
+                    max_output_tokens=max_output_tokens,
+                    http_options=retry_http_options,
+                )
+
             response = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
-                config=generation_config,
+                config=model_config,
             )
             response_text = getattr(response, "text", None)
             if response_text and response_text.strip():
