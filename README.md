@@ -1,5 +1,9 @@
 # NoticeBuddy AI
 
+## Project Team
+- Kushagra Agarwal
+- Kanishk Shakya
+
 An AI-powered student assistant that helps simplify college, scholarship, and government notices into clear summaries, important dates, eligibility details, required documents, and next steps.
 
 ## Project Demo
