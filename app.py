@@ -11793,5 +11793,126 @@ st.markdown("""
   .hero, .page-heading, .nb-intro-shell { padding-left: 11px !important; padding-right: 11px !important; }
   .stApp .nexus-bento-card, .stApp .panel, .stApp .workspace-card { padding: 11px !important; }
 }
+@media screen and (pointer: coarse), screen and (max-device-width: 760px) {
+  /* Use the phone viewport even when the browser requests a desktop layout. */
+  header[data-testid="stHeader"],
+  [data-testid="stToolbar"],
+  [data-testid="stDecoration"],
+  [data-testid="stStatusWidget"] {
+    display: none !important;
+    height: 0 !important;
+  }
+  .stApp .block-container {
+    padding: 8px 12px calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: 100% !important;
+  }
+  /* Real one-column hero: copy first, illustration underneath. */
+  .stApp .hero.hero-ultimate {
+    min-height: 0 !important;
+    padding: 18px 14px 0 !important;
+    margin: 0 0 12px !important;
+    border-radius: 18px !important;
+  }
+  .stApp .hero.hero-ultimate .hero-content {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 4px !important;
+    min-height: 0 !important;
+  }
+  .stApp .hero.hero-ultimate .hero-copy {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 2px 0 0 !important;
+  }
+  .stApp .hero.hero-ultimate h1 {
+    max-width: 100% !important;
+    font-size: clamp(30px, 8vw, 39px) !important;
+    line-height: 1.06 !important;
+    margin: 12px 0 !important;
+    letter-spacing: -.045em !important;
+  }
+  .stApp .hero.hero-ultimate .hero-copy > p {
+    max-width: 100% !important;
+    font-size: 15px !important;
+    line-height: 1.6 !important;
+  }
+  .stApp .hero.hero-ultimate .hero-robot-wrap {
+    display: flex !important;
+    width: 100% !important;
+    min-height: 185px !important;
+    max-height: 220px !important;
+    margin: 2px 0 0 !important;
+    overflow: hidden !important;
+  }
+  .stApp .hero.hero-ultimate .hero-robot {
+    width: min(72vw, 260px) !important;
+    max-width: 260px !important;
+    max-height: 215px !important;
+    height: auto !important;
+    object-fit: contain !important;
+  }
+  .stApp .hero.hero-ultimate .hero-hud {
+    transform: scale(.82) !important;
+  }
+  .stApp .hero-bottom-ribbon {
+    margin: 0 -14px !important;
+    padding: 12px 13px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px 12px !important;
+  }
+  .stApp .hero-bottom-ribbon > span:not(.ribbon-label):not(.ribbon-live) {
+    font-size: 9px !important;
+  }
+  .stApp .hero-ultimate .creator-byline {
+    font-size: 11px !important;
+    flex-wrap: wrap !important;
+  }
+
+  /* Larger readable body copy and compact, single-column feature cards. */
+  .stApp p, .stApp li {
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+  }
+  .stApp h2 {
+    font-size: clamp(24px, 6.5vw, 31px) !important;
+    line-height: 1.12 !important;
+  }
+  .stApp .nexus-section-head { margin-top: 25px !important; }
+  .stApp .nexus-section-head p { font-size: 14px !important; }
+  .stApp .nexus-bento-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto !important;
+    grid-auto-rows: auto !important;
+    gap: 11px !important;
+    margin-bottom: 22px !important;
+  }
+  .stApp .nexus-bento-grid > .nexus-bento-card,
+  .stApp .nexus-bento-grid > .nexus-bento-card.bento-ai {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 15px !important;
+    border-radius: 16px !important;
+  }
+  .stApp .nexus-bento-card h3 { font-size: 23px !important; line-height: 1.15 !important; }
+  .stApp .nexus-bento-card .bento-copy { max-width: 100% !important; }
+  .stApp .nexus-mini-terminal { width: 100% !important; max-width: 100% !important; }
+  .stApp .top-nav { min-height: 48px !important; margin-bottom: 10px !important; }
+  .stApp .top-nav-wordmark { font-size: 14px !important; }
+  .stApp .top-nav-wordmark small { display: none !important; }
+  .stApp .workspace-card, .stApp .panel { padding: 14px !important; }
+  .stApp .stButton > button, .stApp .stDownloadButton > button {
+    min-height: 46px !important;
+    font-size: 14px !important;
+  }
+}
 </style>
 """, unsafe_allow_html=True)
