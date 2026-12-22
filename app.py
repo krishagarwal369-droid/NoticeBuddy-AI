@@ -10763,3 +10763,327 @@ components.html(r"""
 })();
 </script>
 """, height=1, scrolling=False)
+
+
+
+# ---------- CLEAN STANDARD LIGHT THEME (FINAL VISUAL OVERRIDE) ----------
+st.markdown("""
+<style id="nb-clean-standard-theme">
+:root {
+  --nb-bg: #F4F6F8;
+  --nb-surface: #FFFFFF;
+  --nb-surface-soft: #F8FAFC;
+  --nb-ink: #243247;
+  --nb-muted: #68778A;
+  --nb-line: #E1E6ED;
+  --nb-accent: #526B86;
+  --nb-accent-dark: #3D536B;
+  --nb-accent-soft: #EAF0F5;
+}
+html, body, .stApp, [data-testid="stAppViewContainer"] {
+  background: var(--nb-bg) !important;
+  color: var(--nb-ink) !important;
+}
+.stApp {
+  background-image: linear-gradient(180deg, #F8FAFC 0%, #F1F4F7 100%) !important;
+  animation: none !important;
+}
+.stApp::before, .stApp::after,
+.stAppViewContainer::before, .stAppViewContainer::after {
+  opacity: 0 !important;
+  animation: none !important;
+}
+header[data-testid="stHeader"] {
+  background: rgba(248,250,252,.94) !important;
+}
+.stApp p, .stApp li, .stApp label, .stApp small, .stApp strong,
+.stApp b, .stApp span, .stApp div {
+  color: inherit;
+}
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 {
+  color: var(--nb-ink) !important;
+  text-shadow: none !important;
+}
+.block-container { padding-top: 1.4rem !important; padding-bottom: 3rem !important; }
+
+/* Top navigation and sidebar */
+.top-nav {
+  background: #FFFFFF !important;
+  border: 1px solid var(--nb-line) !important;
+  box-shadow: 0 5px 18px rgba(28,43,62,.06) !important;
+}
+.top-nav::before, .top-nav-logo::after { display: none !important; }
+.top-nav-logo {
+  background: var(--nb-accent) !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+.top-nav-wordmark, .top-nav-wordmark small { color: var(--nb-ink) !important; text-shadow: none !important; }
+.top-nav-wordmark b { color: var(--nb-accent) !important; text-shadow: none !important; }
+.nav-status {
+  color: #526A55 !important;
+  background: #EEF4EE !important;
+  border-color: #DCE8DC !important;
+  box-shadow: none !important;
+}
+.nav-status i { animation: none !important; box-shadow: none !important; }
+.nav-journey { color: var(--nb-muted) !important; }
+section[data-testid="stSidebar"], div[data-testid="stSidebar"] {
+  background: #FFFFFF !important;
+  border-right: 1px solid var(--nb-line) !important;
+  box-shadow: 4px 0 18px rgba(28,43,62,.035) !important;
+}
+div[data-testid="stSidebar"] h2,
+div[data-testid="stSidebar"] p,
+div[data-testid="stSidebar"] label,
+div[data-testid="stSidebar"] span { color: var(--nb-ink) !important; text-shadow: none !important; }
+div[data-testid="stSidebar"] div[role="radiogroup"] label {
+  color: #46566A !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+}
+div[data-testid="stSidebar"] div[role="radiogroup"] label:hover {
+  background: #F3F6F9 !important;
+  border-color: #E5EAF0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+div[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked) {
+  color: #263A50 !important;
+  background: #EAF0F5 !important;
+  border-color: #D9E2EB !important;
+  box-shadow: inset 3px 0 0 var(--nb-accent) !important;
+}
+div[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked)::after { display: none !important; }
+
+/* Main home hero — restrained navy, no neon gradients */
+.hero.hero-ultimate {
+  background: linear-gradient(120deg, #24364B, #31485E) !important;
+  border: 1px solid #40586F !important;
+  box-shadow: 0 14px 34px rgba(33,50,70,.13) !important;
+}
+.hero-ultimate h1, .hero-ultimate .hero-title-gradient { color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; text-shadow: none !important; }
+.hero-ultimate .hero-copy > p { color: #E1E8EF !important; }
+.hero-ultimate .eyebrow, .hero-ultimate .hero-live-pill { color: #D7E0E8 !important; }
+.hero-live-pill { background: rgba(255,255,255,.08) !important; border-color: rgba(255,255,255,.18) !important; }
+.hero-live-dot, .ribbon-live i { background: #AFC2B3 !important; box-shadow: none !important; }
+.hero-circuit, .hero-circuit::before, .hero-circuit::after,
+.hero-circuit span, .hero-circuit i { opacity: .12 !important; animation: none !important; }
+.hero-tag-row span, .creator-byline, .hero-hud, .hero-orbit-node {
+  background: rgba(255,255,255,.09) !important;
+  border-color: rgba(255,255,255,.16) !important;
+  color: #F1F4F7 !important;
+  box-shadow: none !important;
+}
+.hero-tag-row span i, .creator-byline b, .hero-hud b, .hero-hud small,
+.hero-hud-icon, .hero-wave-icon { color: #E8D9B7 !important; }
+.creator-byline::after { display: none !important; }
+.hero-bottom-ribbon { background: rgba(15,27,41,.34) !important; border-top-color: rgba(255,255,255,.15) !important; }
+.hero-bottom-ribbon span, .hero-bottom-ribbon > span:not(.ribbon-label):not(.ribbon-live) { color: #E1E8EF !important; }
+.hero-bottom-ribbon > span i, .ribbon-label { color: #D4C39E !important; }
+.hero-orbit-outer, .hero-orbit-inner { border-color: rgba(224,233,240,.24) !important; box-shadow: none !important; }
+.hero-orbit-outer::before { border-top-color: rgba(224,233,240,.55) !important; border-right-color: rgba(224,233,240,.35) !important; }
+.hero-orbit-outer::after { border-color: rgba(224,233,240,.25) !important; }
+.hero-orbit-core { background: rgba(255,255,255,.035) !important; box-shadow: none !important; }
+.hero-robot, .nb-mascot-fallback { filter: saturate(.55) drop-shadow(0 12px 22px rgba(0,0,0,.20)) !important; }
+
+/* Neutral cards — explicitly remove old bento gradients and animated overlays */
+.stApp .nexus-bento-grid .nexus-bento-card,
+.stApp .nexus-bento-grid .nexus-bento-card.bento-ai,
+.stApp .nexus-bento-grid .nexus-bento-card.bento-voice,
+.stApp .nexus-bento-grid .nexus-bento-card.bento-deadline,
+.stApp .nexus-bento-grid .nexus-bento-card.bento-library,
+.stApp .workspace-card, .stApp .panel, .stApp .home-feature-card,
+.stApp .workflow-home-step, .stApp .process-node, .stApp .metric,
+.stApp .deadline-row, .stApp .voice-message-card, .stApp .voice-studio-card,
+.stApp .voice-context-card, .stApp .action-kpi, .stApp .action-task-card,
+.stApp .ai-activity-card {
+  color: var(--nb-ink) !important;
+  background: #FFFFFF !important;
+  border: 1px solid var(--nb-line) !important;
+  box-shadow: 0 7px 22px rgba(35,52,72,.055) !important;
+}
+.stApp .nexus-bento-card::before, .stApp .nexus-bento-card::after,
+.stApp .nexus-bento-card.bento-deadline::before,
+.stApp .nexus-bento-card.bento-deadline::after,
+.stApp .nexus-bento-card.bento-library::before,
+.stApp .nexus-bento-card.bento-library::after,
+.stApp .workspace-card::before, .stApp .workflow-home-step::before,
+.stApp .action-task-card::before, .stApp .bento-deadline::after {
+  display: none !important;
+  background: none !important;
+  box-shadow: none !important;
+  animation: none !important;
+}
+.stApp .nexus-bento-card:hover, .stApp .workspace-card:hover,
+.stApp .panel:hover, .stApp .home-feature-card:hover,
+.stApp .workflow-home-step:hover, .stApp .process-node:hover,
+.stApp .metric:hover, .stApp .action-kpi:hover, .stApp .action-task-card:hover {
+  border-color: #C9D4DF !important;
+  box-shadow: 0 12px 26px rgba(35,52,72,.09) !important;
+  transform: translateY(-2px) !important;
+}
+.stApp .nexus-bento-card h3,
+.stApp .nexus-bento-card h3 em,
+.stApp .home-feature-card h3,
+.stApp .workspace-title,
+.stApp .metric-value { color: var(--nb-ink) !important; }
+.stApp .nexus-bento-card h3 em {
+  background: none !important;
+  -webkit-text-fill-color: var(--nb-ink) !important;
+}
+.stApp .nexus-bento-card p,
+.stApp .home-feature-card p,
+.stApp .workspace-copy,
+.stApp .home-section-subtitle,
+.stApp .page-heading p { color: var(--nb-muted) !important; }
+.stApp .bento-index, .stApp .bento-overline { color: #718096 !important; }
+.stApp .bento-icon, .stApp .feature-icon {
+  background: #EEF2F6 !important;
+  color: var(--nb-accent) !important;
+  border: 1px solid #E0E6ED !important;
+  box-shadow: none !important;
+}
+.stApp .nexus-section-kicker, .stApp .nexus-section-title,
+.stApp .nexus-process-head h2 { color: var(--nb-ink) !important; }
+.stApp .nexus-section-title b { color: var(--nb-accent) !important; }
+.stApp .nexus-mini-terminal, .stApp .nexus-signal-strip,
+.stApp .home-hero-manifesto {
+  background: #F7F9FB !important;
+  border-color: var(--nb-line) !important;
+}
+.stApp .terminal-top, .stApp .terminal-scan, .stApp .terminal-result,
+.stApp .stack-sheet {
+  color: var(--nb-ink) !important;
+  background: #F1F4F7 !important;
+  border-color: #E1E7EE !important;
+}
+
+/* Hide the separate neon portal behind the home cards */
+.nb-core-portal-layer, .nb-core-portal-fallback,
+.nb-energy-ring-fallback { display: none !important; }
+
+/* Deadline calendar: readable white card with one muted accent */
+.stApp .bento-deadline .bento-calendar-preview {
+  background: #F7F9FB !important;
+  border: 1px solid var(--nb-line) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.stApp .bento-deadline .calendar-holo-webgl,
+.stApp .bento-deadline .calendar-holo-stack,
+.stApp .bento-deadline .calendar-holo-stage::after { display: none !important; }
+.stApp .bento-deadline .calendar-holo-ui,
+.stApp .bento-deadline .calendar-holo-info,
+.stApp .bento-deadline .calendar-preview-foot {
+  background: #FFFFFF !important;
+  border: 1px solid var(--nb-line) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.stApp .bento-deadline .calendar-preview-head,
+.stApp .bento-deadline .calendar-preview-head b,
+.stApp .bento-deadline .calendar-holo-info-date { color: var(--nb-ink) !important; }
+.stApp .bento-deadline .calendar-preview-head span,
+.stApp .bento-deadline .calendar-preview-days span,
+.stApp .bento-deadline .calendar-holo-info-kicker,
+.stApp .bento-deadline .calendar-holo-info-label,
+.stApp .bento-deadline .calendar-holo-info-source,
+.stApp .bento-deadline .calendar-holo-legend,
+.stApp .bento-deadline .calendar-preview-foot { color: var(--nb-muted) !important; }
+.stApp .bento-deadline .calendar-preview-numbers .calendar-holo-cell {
+  color: #3F4D5E !important;
+  background: #FFFFFF !important;
+  border: 1px solid #E5E9EF !important;
+  box-shadow: none !important;
+}
+.stApp .bento-deadline .calendar-preview-numbers button.calendar-holo-date:hover,
+.stApp .bento-deadline .calendar-preview-numbers button.calendar-holo-date.is-hovered {
+  color: #243247 !important;
+  background: #EAF0F5 !important;
+  border-color: #B9C7D5 !important;
+  box-shadow: none !important;
+}
+.stApp .bento-deadline .calendar-preview-numbers button.calendar-holo-date.is-selected {
+  color: #FFFFFF !important;
+  background: var(--nb-accent) !important;
+  border-color: var(--nb-accent) !important;
+  box-shadow: none !important;
+}
+.stApp .bento-deadline .calendar-preview-numbers button.calendar-holo-date.is-today:not(.is-selected),
+.stApp .bento-deadline .calendar-preview-numbers button.calendar-holo-date.has-deadline:not(.is-selected) {
+  color: var(--nb-accent-dark) !important;
+  border-color: #B7C6D5 !important;
+  box-shadow: none !important;
+}
+.stApp .bento-deadline .calendar-holo-cell .date-dot,
+.stApp .bento-deadline .calendar-holo-info-status:before { background: #6F8BA7 !important; box-shadow: none !important; }
+
+/* Page headings, stats, forms, buttons and alerts */
+.stApp .page-heading {
+  background: #FFFFFF !important;
+  border: 1px solid var(--nb-line) !important;
+  box-shadow: 0 7px 22px rgba(35,52,72,.05) !important;
+}
+.stApp .page-heading h1, .stApp .page-heading h2 { color: var(--nb-ink) !important; text-shadow: none !important; }
+.stApp .eyebrow, .stApp .workspace-kicker { color: var(--nb-accent) !important; }
+.stApp .home-section-title { color: var(--nb-ink) !important; text-shadow: none !important; }
+.stApp .home-section-title::before { background: var(--nb-accent) !important; box-shadow: none !important; }
+.stApp .metric-label { color: var(--nb-muted) !important; }
+.stApp .metric-value { text-shadow: none !important; }
+.stApp .stButton > button, .stApp .stDownloadButton > button,
+.stApp button[kind="primary"] {
+  color: #FFFFFF !important;
+  background: var(--nb-accent) !important;
+  border: 1px solid var(--nb-accent) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  background-size: auto !important;
+  transform: none !important;
+}
+.stApp .stButton > button::before, .stApp .stDownloadButton > button::before,
+.stApp button[kind="primary"]::before { display: none !important; }
+.stApp .stButton > button:hover, .stApp .stDownloadButton > button:hover,
+.stApp button[kind="primary"]:hover { background: var(--nb-accent-dark) !important; }
+.stApp input, .stApp textarea, .stApp select,
+.stApp div[data-testid="stSelectbox"] > div > div,
+.stApp div[data-testid="stDateInput"] input {
+  color: var(--nb-ink) !important;
+  background: #FFFFFF !important;
+  border-color: #D9E0E8 !important;
+}
+.stApp input::placeholder, .stApp textarea::placeholder { color: #8793A2 !important; opacity: 1 !important; }
+.stApp div[data-testid="stFileUploader"] {
+  background: #FFFFFF !important;
+  border: 1px dashed #C8D2DE !important;
+  border-radius: 12px !important;
+}
+.stApp div[data-testid="stFileUploader"] label,
+.stApp div[data-testid="stFileUploader"] small { color: var(--nb-muted) !important; }
+.stApp div[data-testid="stTabs"] button[role="tab"] { color: var(--nb-muted) !important; }
+.stApp div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+  color: var(--nb-ink) !important;
+  border-bottom-color: var(--nb-accent) !important;
+}
+.stApp div[data-testid="stAlert"] { border-color: var(--nb-line) !important; }
+.stApp a { color: var(--nb-accent) !important; }
+.stApp a:hover { color: var(--nb-accent-dark) !important; }
+
+/* Footer and small UI details */
+.stApp .site-footer {
+  color: var(--nb-ink) !important;
+  background: #FFFFFF !important;
+  border: 1px solid var(--nb-line) !important;
+  box-shadow: 0 7px 22px rgba(35,52,72,.05) !important;
+}
+.stApp .footer-brand, .stApp .footer-brand b { color: var(--nb-ink) !important; text-shadow: none !important; }
+.stApp .footer-tagline, .stApp .footer-maker, .stApp .footer-legal,
+.stApp .footer-team { color: var(--nb-muted) !important; }
+.stApp .footer-brand b { color: var(--nb-accent) !important; }
+.stApp .footer-link-pill { color: var(--nb-accent) !important; background: #F7F9FB !important; border-color: var(--nb-line) !important; }
+.stApp hr { border-color: var(--nb-line) !important; background: var(--nb-line) !important; }
+::-webkit-scrollbar-track { background: #EEF1F5 !important; }
+::-webkit-scrollbar-thumb { background: #BCC6D2 !important; border-color: #EEF1F5 !important; }
+::selection { color: #FFFFFF !important; background: #71869C !important; }
+</style>
+""", unsafe_allow_html=True)
