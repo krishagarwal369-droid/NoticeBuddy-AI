@@ -11395,3 +11395,169 @@ div[data-testid="stSidebar"] div[role="radiogroup"] label:has(input:checked)::af
 ::selection { color: #0B0D10 !important; background: #C6CED7 !important; }
 </style>
 """, unsafe_allow_html=True)
+
+# ---------- FINAL MOBILE RESPONSIVENESS SAFEGUARDS ----------
+# Keep the desktop design intact while making narrow phone layouts easier to use.
+st.markdown("""
+<style id="noticebuddy-mobile-safety">
+@media (max-width: 760px) {
+  html, body {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+  .stApp,
+  [data-testid="stAppViewContainer"],
+  [data-testid="stMain"],
+  [data-testid="stMainBlockContainer"],
+  .main,
+  .block-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  .block-container {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    padding-bottom: calc(136px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  /* Stack Streamlit columns so forms and cards never become squeezed. */
+  [data-testid="stHorizontalBlock"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+  }
+  [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  [data-testid="stVerticalBlock"],
+  [data-testid="stElementContainer"] {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  /* Prevent images, embedded media and custom cards from forcing page width. */
+  .stApp img,
+  .stApp video,
+  .stApp canvas,
+  .stApp iframe,
+  .stApp svg {
+    max-width: 100%;
+  }
+  .stApp .hero,
+  .stApp .panel,
+  .stApp .workspace-card,
+  .stApp .nexus-bento-card,
+  .stApp .action-task-card,
+  .stApp .site-footer {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
+    box-sizing: border-box !important;
+  }
+  .stApp .hero-content {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .stApp .site-footer-top {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+  }
+  .stApp .footer-links {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .stApp .footer-link-pill {
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
+  }
+  /* Comfortable touch targets and prevent iOS input zoom. */
+  .stApp .stButton > button,
+  .stApp .stDownloadButton > button,
+  .stApp [data-testid="stFormSubmitButton"] button {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 46px !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    touch-action: manipulation;
+  }
+  .stApp input,
+  .stApp textarea,
+  .stApp select,
+  .stApp [contenteditable="true"] {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    font-size: 16px !important;
+    box-sizing: border-box !important;
+  }
+  .stApp [data-testid="stFileUploader"],
+  .stApp [data-testid="stFileUploaderDropzone"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+  /* Keep wide data and tab rows usable with horizontal swipe, not page overflow. */
+  .stApp [data-testid="stDataFrame"],
+  .stApp [data-testid="stTable"] {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+  }
+  .stApp [data-testid="stTabs"] [role="tablist"] {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none !important;
+  }
+  .stApp [data-testid="stTabs"] [role="tablist"]::-webkit-scrollbar {
+    display: none !important;
+  }
+  .stApp [data-testid="stTabs"] button[role="tab"] {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+  /* Make the bottom navigation dock swipe smoothly on touchscreens. */
+  .st-key-mobile_navigation [role="radiogroup"] {
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-x: contain !important;
+    touch-action: pan-x !important;
+    scroll-snap-type: x proximity !important;
+  }
+  .st-key-mobile_navigation [role="radiogroup"] > label {
+    scroll-snap-align: center !important;
+    min-height: 42px !important;
+  }
+}
+@media (max-width: 420px) {
+  .block-container {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+  .stApp .hero {
+    padding: 18px 15px !important;
+  }
+  .stApp .hero h1 {
+    font-size: clamp(27px, 8vw, 34px) !important;
+  }
+  .st-key-mobile_navigation {
+    left: 6px !important;
+    right: 6px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #noticebuddy-mobile-safety,
+  .st-key-mobile_navigation *,
+  .stApp .nexus-bento-card {
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+""", unsafe_allow_html=True)
