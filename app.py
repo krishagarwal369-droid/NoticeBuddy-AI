@@ -7719,7 +7719,7 @@ if not st.session_state["intro_seen"]:
           <div class="nb-intro-float-tag right"><i>✦</i> READY TO HELP</div>
         </div>
       </div>
-      <div class="nb-intro-bottom"><span>NOTICE INTELLIGENCE SYSTEM</span><span><b>01</b> / WELCOME EXPERIENCE</span><span>BUILT BY KUSHAGRA</span></div>
+      <div class="nb-intro-bottom"><span>NOTICE INTELLIGENCE SYSTEM</span><span><b>01</b> / WELCOME EXPERIENCE</span><span>BUILT BY KUSHAGRA & KANISHK</span></div>
     </section>
     """, unsafe_allow_html=True)
     if st.button("🚀  ENTER NOTICEBUDDY", key="nb_intro_enter", type="primary", use_container_width=True):
@@ -7755,7 +7755,7 @@ with st.sidebar:
         unsafe_allow_html=True
     )
     st.markdown("---")
-    st.caption("Built by Kushagra Agarwal")
+    st.caption("Built by Kushagra Agarwal & Kanishk Shakya")
     st.caption(f"Storage: {database_backend()}")
 
 
@@ -7984,7 +7984,7 @@ elif page == "🏠 Home":
             <span><i>◷</i> DEADLINE RADAR</span>
             <span><i>⌁</i> VOICE ASSISTANT</span>
           </div>
-          <div class="creator-byline"><span class="creator-star">✦</span> Crafted by <b>Kushagra Agarwal</b></div>
+          <div class="creator-byline"><span class="creator-star">✦</span> Built by <b>Kushagra Agarwal & Kanishk Shakya</b></div>
         </div>
         <div class="hero-robot-wrap">
           <div class="hero-orbit hero-orbit-outer" aria-hidden="true"></div>
@@ -10455,7 +10455,7 @@ elif page == "ℹ️ About":
     </div>
     <div class="workspace-card">
       <div class="workspace-kicker">Project creator</div>
-      <div class="workspace-title">Built by Kushagra Agarwal</div>
+      <div class="workspace-title">Built by Kushagra Agarwal & Kanishk Shakya</div>
       <div class="workspace-copy">Contact: krishagarwal369@gmail.com · +91 79063 87966 · 7060414455</div>
       <div class="workspace-list">
         <div><span>↗</span><span><a href="https://github.com/krishagarwal369-droid" target="_blank" rel="noopener noreferrer">Kushagra / GitHub</a></span></div>
@@ -10477,7 +10477,7 @@ st.markdown("""
     <div>
       <div class="footer-brand">NoticeBuddy <b>AI</b></div>
       <div class="footer-tagline">Read clearly. Understand confidently. Take action.</div>
-      <div class="footer-maker">✦ Built by Kushagra Agarwal</div>
+      <div class="footer-maker">✦ Built by Kushagra Agarwal & Kanishk Shakya</div>
     </div>
     <div>
       <div class="footer-tagline"><strong>CONTACT</strong></div>
@@ -10489,7 +10489,7 @@ st.markdown("""
     </div>
   </div>
   <div class="footer-team">
-    <span><strong>Creator</strong> · Kushagra Agarwal</span>
+    <span><strong>Project team</strong> · Kushagra Agarwal & Kanishk Shakya</span>
     <span>
       <a href="https://github.com/krishagarwal369-droid" target="_blank" rel="noopener noreferrer">GitHub</a>
     </span>
