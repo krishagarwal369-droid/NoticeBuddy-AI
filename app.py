@@ -11566,7 +11566,7 @@ st.markdown("""
 # This override intentionally removes desktop-like whitespace on narrow screens.
 st.markdown("""
 <style id="noticebuddy-phone-first">
-@media screen and (max-width: 760px) {
+@media screen and (max-width: 1200px) {
   *, *::before, *::after { box-sizing: border-box !important; }
   html, body, #root, .stApp, [data-testid="stAppViewContainer"],
   [data-testid="stMain"], [data-testid="stMainBlockContainer"],
