@@ -11561,3 +11561,237 @@ st.markdown("""
 }
 </style>
 """, unsafe_allow_html=True)
+
+# ---------- PHONE-FIRST COMPACT LAYOUT (FINAL OVERRIDE) ----------
+# This override intentionally removes desktop-like whitespace on narrow screens.
+st.markdown("""
+<style id="noticebuddy-phone-first">
+@media screen and (max-width: 760px) {
+  *, *::before, *::after { box-sizing: border-box !important; }
+  html, body, #root, .stApp, [data-testid="stAppViewContainer"],
+  [data-testid="stMain"], [data-testid="stMainBlockContainer"],
+  .main, .block-container {
+    width: 100% !important;
+    max-width: 100vw !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    overflow-x: hidden !important;
+  }
+  .block-container {
+    padding: 6px 9px 118px !important;
+  }
+  [data-testid="stVerticalBlock"] {
+    gap: .65rem !important;
+    min-width: 0 !important;
+  }
+  [data-testid="stElementContainer"],
+  [data-testid="stMarkdown"],
+  [data-testid="stMarkdownContainer"] {
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* Force every desktop two/three-column section into a clean phone stack. */
+  [data-testid="stHorizontalBlock"] {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+    display: block !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Compact project branding and headings. */
+  .top-nav {
+    min-height: 48px !important;
+    margin: 0 0 9px !important;
+    padding: 7px 10px !important;
+    border-radius: 13px !important;
+  }
+  .top-nav-wordmark { font-size: 12px !important; }
+  .top-nav-wordmark small, .top-nav-right { display: none !important; }
+  .page-heading {
+    margin: 0 0 10px !important;
+    padding: 13px 13px !important;
+    border-radius: 14px !important;
+  }
+  .page-heading h1, .stApp h1 {
+    font-size: clamp(22px, 6.5vw, 30px) !important;
+    line-height: 1.12 !important;
+    margin-top: 4px !important;
+    margin-bottom: 7px !important;
+    overflow-wrap: anywhere !important;
+  }
+  .stApp h2 {
+    font-size: clamp(18px, 5.2vw, 23px) !important;
+    line-height: 1.2 !important;
+  }
+  .stApp h3 { font-size: 16px !important; line-height: 1.25 !important; }
+  .stApp p, .stApp li { font-size: 13px !important; line-height: 1.55 !important; }
+
+  /* Remove big decorative spaces that make the mobile page feel like desktop. */
+  .hero {
+    padding: 16px 14px !important;
+    margin: 0 0 10px !important;
+    min-height: 0 !important;
+    border-radius: 15px !important;
+  }
+  .hero-content, .hero-ultimate .hero-content {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0 !important;
+    min-height: 0 !important;
+  }
+  .hero-copy { width: 100% !important; max-width: 100% !important; }
+  .hero-robot-wrap, .hero-circuit, .nb-document-universe,
+  .nb-core-portal-layer, .nb-core-portal-fallback,
+  .nb-energy-ring-fallback, .nb-intro-orbit, .nb-intro-orbit-two {
+    display: none !important;
+  }
+  .nb-intro-shell {
+    min-height: 0 !important;
+    padding: 17px 13px !important;
+    margin: 0 !important;
+    border-radius: 16px !important;
+  }
+  .nb-intro-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-height: 0 !important;
+    gap: 8px !important;
+  }
+  .nb-intro-stage { display: none !important; }
+  .nb-intro-brand { margin: 12px 0 !important; }
+  .nb-intro-title {
+    font-size: clamp(27px, 8vw, 36px) !important;
+    line-height: 1.08 !important;
+  }
+  .nb-intro-desc { margin-top: 11px !important; font-size: 13px !important; }
+  .nb-intro-chips { gap: 6px !important; margin-top: 13px !important; }
+  .nb-intro-bottom { flex-wrap: wrap !important; gap: 5px 10px !important; margin-top: 12px !important; }
+  .workflow-home, .nexus-bento-grid, .nexus-process-rail,
+  .nexus-process-grid, .nexus-feature-grid, .home-feature-grid,
+  .action-kpi-grid, .action-task-grid, .dashboard-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: auto !important;
+    gap: 9px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .nexus-bento-card, .workflow-home-step, .home-feature-card,
+  .workspace-card, .panel, .metric, .action-task-card,
+  .action-kpi, .voice-studio-card, .voice-context-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 13px !important;
+    margin: 0 !important;
+    border-radius: 13px !important;
+    overflow-wrap: anywhere !important;
+  }
+  .nexus-bento-card { grid-column: auto !important; grid-row: auto !important; }
+  .action-hero { min-height: 0 !important; padding: 15px 13px !important; margin: 0 0 9px !important; }
+  .action-hero-footer { flex-wrap: wrap !important; margin-top: 12px !important; }
+
+  /* Inputs, uploads and controls fit the screen and are easy to tap. */
+  .stApp input, .stApp textarea, .stApp select,
+  .stApp [contenteditable="true"],
+  .stApp [data-baseweb="select"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    font-size: 16px !important;
+  }
+  .stApp .stButton, .stApp .stDownloadButton,
+  .stApp [data-testid="stFormSubmitButton"] {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .stApp .stButton > button, .stApp .stDownloadButton > button,
+  .stApp [data-testid="stFormSubmitButton"] button {
+    width: 100% !important;
+    min-height: 46px !important;
+    padding: 9px 12px !important;
+    white-space: normal !important;
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+    touch-action: manipulation !important;
+  }
+  .stApp [data-testid="stFileUploader"],
+  .stApp [data-testid="stFileUploaderDropzone"] {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    padding: 8px !important;
+  }
+  .stApp img, .stApp video, .stApp iframe, .stApp canvas,
+  .stApp svg { max-width: 100% !important; }
+  .stApp [data-testid="stDataFrame"],
+  .stApp [data-testid="stTable"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+  }
+  .stApp [data-testid="stTabs"] [role="tablist"] {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    max-width: 100% !important;
+    scrollbar-width: none !important;
+  }
+  .stApp [data-testid="stTabs"] button[role="tab"] {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+  }
+
+  /* Mobile navigation remains thumb-friendly and pinned above the home bar. */
+  .st-key-mobile_navigation {
+    left: 6px !important;
+    right: 6px !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 5px) !important;
+    padding: 5px !important;
+    border-radius: 13px !important;
+  }
+  .st-key-mobile_navigation [role="radiogroup"] {
+    gap: 3px !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  .st-key-mobile_navigation [role="radiogroup"] > label {
+    min-width: 59px !important;
+    max-width: 76px !important;
+    padding: 6px 4px !important;
+  }
+  .st-key-mobile_navigation [role="radiogroup"] > label p {
+    font-size: 9px !important;
+    line-height: 1.1 !important;
+  }
+  .site-footer { padding: 13px !important; margin-top: 12px !important; }
+  .site-footer-top { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 10px !important; }
+  .footer-links { display: flex !important; flex-wrap: wrap !important; gap: 6px !important; }
+}
+@media screen and (max-width: 390px) {
+  .block-container { padding-left: 7px !important; padding-right: 7px !important; }
+  .hero, .page-heading, .nb-intro-shell { padding-left: 11px !important; padding-right: 11px !important; }
+  .stApp .nexus-bento-card, .stApp .panel, .stApp .workspace-card { padding: 11px !important; }
+}
+</style>
+""", unsafe_allow_html=True)
