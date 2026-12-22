@@ -11566,7 +11566,7 @@ st.markdown("""
 # This override intentionally removes desktop-like whitespace on narrow screens.
 st.markdown("""
 <style id="noticebuddy-phone-first">
-@media screen and (max-width: 1200px) {
+@media screen and (max-width: 760px), screen and (pointer: coarse) and (max-width: 1200px) {
   *, *::before, *::after { box-sizing: border-box !important; }
   html, body, #root, .stApp, [data-testid="stAppViewContainer"],
   [data-testid="stMain"], [data-testid="stMainBlockContainer"],
@@ -11793,7 +11793,7 @@ st.markdown("""
   .hero, .page-heading, .nb-intro-shell { padding-left: 11px !important; padding-right: 11px !important; }
   .stApp .nexus-bento-card, .stApp .panel, .stApp .workspace-card { padding: 11px !important; }
 }
-@media screen and (pointer: coarse), screen and (max-device-width: 760px) {
+@media screen and (pointer: coarse) and (max-width: 1200px), screen and (max-device-width: 760px) {
   /* Use the phone viewport even when the browser requests a desktop layout. */
   header[data-testid="stHeader"],
   [data-testid="stToolbar"],
